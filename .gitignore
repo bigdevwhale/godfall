@@ -1,0 +1,20 @@
+# built or local files
+Godfall.html
+*.apk
+*.aab
+*.jks
+*.keystore
+debug.log
+release/SHA256SUMS.txt
+node_modules/
+__pycache__/
+# local review pages, raw screenshots and audit output
+/*.jpg
+/Review.html
+/Compare.html
+/AndroidPlan.html
+audit/Godfall-Mi9.html
+audit/after/
+audit/shots/
+audit/chromium/
+release/screens/

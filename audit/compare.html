@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Godfall · До и после обновления 0.2.1</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;background:#0d1218;color:#f5ebdb;width:min(1140px,94%);font:16px/1.45 system-ui,sans-serif}
+header{margin:2em 0 1.4em}small{color:#d9b477;letter-spacing:1px}h1,h2{font:500 clamp(24px,4vw,40px) Georgia,serif;margin:.3em 0}
+p{margin:.5em 0;max-width:85ch}.line,nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0}
+a{color:#f5c891}select,button{font:inherit;background:#1a222b;border:1px solid #48505a;border-radius:6px;padding:8px 12px;color:inherit;min-height:44px;max-width:100%;cursor:pointer}select{flex:1}
+button:hover,button:focus{border-color:#e4c995}button[aria-pressed=true]{color:#ffdc9a;border-color:#dfa756;background:#342c22}
+figure{margin:0;min-width:0}figcaption{padding:10px 0;color:#d0d5d9}section{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+section img{width:100%;max-height:68vh;display:block;object-fit:contain;background:#070a0d}b{color:#85d4c2}
+footer{padding:1em 0 2em;font-size:14px;color:#b1bfca}#note{padding:12px 16px;border-left:3px solid #be9555;background:#1d252e;margin-bottom:8px}
+@media(max-width:750px){section{grid-template-columns:1fr}select{flex-basis:100%}header{margin:1em 0}nav{gap:4px}button{padding-inline:9px;font-size:14px}}
+</style>
+<header><small>GODFALL &nbsp; / &nbsp; ANDROID &nbsp; / &nbsp; MI 9</small>
+<h1>До и после обновления 0.2.1</h1>
+<p>Сравнение 80 состояний в двух ориентациях. Выберите экран и нажмите на снимок, чтобы открыть его в исходном размере.</p>
+<nav id="jump"></nav></header>
+<div class="line"><select id="scene" aria-label="Экран"></select><button id="prev" aria-label="Предыдущий экран">←</button><button id="next" aria-label="Следующий экран">→</button>
+<button id="p">Вертикально</button><button id="l">Горизонтально</button></div>
+<div id="note"></div>
+<section><figure><figcaption>До · 0.2.0</figcaption><a id="old" target="_blank"><img alt="До обновления"></a></figure>
+<figure><figcaption><b>После · 0.2.1</b></figcaption><a id="fresh" target="_blank"><img alt="После обновления"></a></figure></section>
+<footer>Снимки сделаны в отдельном сеансе Android WebView с временным хранилищем. Ширина и высота указаны в CSS-пикселях. Обе версии используют одни и те же сценарии проверки. Для сопоставимости часть состояний создана программно. Сцены с длинным журналом и результатами боя содержат тестовые данные. При захвате 3D использован статичный кадр игрового холста. <a href="index.html">Исходный отчёт</a></footer>
+<script>
+const labels=["Выбор героя · 1","Выбор героя · 2","Выбор героя · 3","Досье героя","Клятвы","Правила","Настройки","Пустой архив","Личный пролог","Увеличение рисунка","Введение в мир","Бой · 3D","Умение героя","Карточка героя","Спутник","Противник","Намерение","Выбор карты","Крупная карта","Замена карты","Предпросмотр","Клетка поля","Колода и свита","Журнал боя","Пауза","Бой · 2D","Главное меню с сохранением","Замена похода","Шесть карт · 2D","Шесть карт · 3D","Дорожная история","Победа и награда","Реликвия","Карта земель","Значок на карте","Спутники","Лагерь","Забыть карту","Событие · развилка","Событие · цена карты","Событие · путь","Событие · травмы","Событие · элита","Улика","Пробуждение и карта","Бог региона · 3D","Досье босса","Бог региона · 2D","Первая печать","Наследие бога","Специализация","Вторая печать","Третья печать","Золотой судья · 2D","Золотой судья · 3D","Журнал сражения","Победа над Судьёй","Эпилог героя","Итоги победы","Летопись похода","Чтение главы","Поражение","Итоги поражения","Архив с записями","Сохранённая история","Подтверждение повтора","Сложный режим","Мана","Воля","Условия земли","Карта дороже запаса маны","Зона заклинания","Призыв","Подтверждение урона","Ход после действия","Возврат шага","Низ экрана наград","Низ карты земель","Книга похода · конец","Настройки · конец"], $=id=>document.getElementById(id);
+let orientation="l",index=54;
+const notes=[
+[1,2,3,4,27,67,"У выбора героя есть диапазон номеров и подсказка о досье. В продолжении указаны герой и этап похода."],
+[5,28,66,"Условия и последствия выбора видны до подтверждения."],
+[6,7,79,80,"Для правил добавлены переходы по темам и подсказки для касаний. Настройки показывают изменяемые значения."],
+[9,11,31,44,49,52,53,57,58,62,"У сюжетных сцен упрощена верхняя панель. Между вариантами выбора добавлено место."],
+[10,"В полноэкранном просмотре можно увеличивать рисунок двумя пальцами и двигать его."],
+[14,15,16,47,"У бойцов подписаны характеристики, портреты закреплены. Зона удара видна на схеме поля."],
+[19,23,38,"В колоде копии сгруппированы. При забывании карты нужно подтвердить удаление одной копии. В широком досье иллюстрация стоит рядом с эффектом."],
+[24,25,56,"Журнал доступен через паузу в обеих ориентациях. Действия новых боёв разделены по ходам."],
+[32,33,36,37,39,40,41,42,43,50,51,77,"В широком режиме варианты собраны справа, описание находится слева. Цена и эффект доступны вместе."],
+[34,35,45,78,"Шкала показывает изменение угрозы на следующем шаге. Текущая позиция отличается от доступных клеток."],
+[8,60,61,64,65,"В летописи закреплены переходы. Для чтения в широкой раскладке картинка располагается рядом с текстом."],
+[59,63,"У итогов отдельная сводка. При боевом поражении можно открыть журнал последнего хода."],
+[54,55,"Пять портретов помещаются в ряд. Журнал перенесён в паузу. При смене вида все карты остаются в пределах экрана."],
+[18,20,21,71,72,73,74,75,76,"Подсказки учитывают стоимость, последствия для здоровья и изменение запаса маны. В зоне применения выделена цель."],
+];
+$('scene').innerHTML=labels.map((n,i)=>'<option value="'+(i+1)+'">'+(i+1)+' · '+n+'</option>').join('');
+const go=(o,i)=>{location.hash=o+String(i).padStart(2,"0");render()};
+for(const [k,n] of Object.entries({l54:"Финальный бой",p29:"Рука 2D",l32:"Награда",l45:"Карта",l47:"Босс",l61:"Глава",p07:"Настройки",p21:"Шаг"})){
+const b=document.createElement("button");b.textContent=n;b.onclick=()=>go(k[0],+k.slice(1));$("jump").append(b)}
+$('scene').onchange=e=>go(orientation,+e.target.value);
+$('prev').onclick=()=>go(orientation,index===1?80:index-1);
+$('next').onclick=()=>go(orientation,index===80?1:index+1);
+for(const s of ['p','l'])$(s).onclick=()=>go(s,index);
+function render(){
+const key=/^#[pl](0[1-9]|[1-7]\d|80)$/.test(location.hash)?location.hash.slice(1):'l54';
+orientation=key[0];index=+key.slice(1);$('scene').value=index;
+for(const s of ['p','l'])$(s).setAttribute("aria-pressed",s===orientation);
+$('note').textContent=(orientation==='p'?'392 × 823 · ':'823 × 392 · ')+(notes.find(row=>row.includes(index))?.at(-1)||"Боевая панель занимает фиксированное место. Описание выбранной цели появляется под полем.");
+for(const [id,path] of [['old','shots'],['fresh','after']]){$(id).href=path+'/'+key+'.jpg';$(id).firstChild.src=$(id).href}
+}
+window.onhashchange=render;render();
+</script></html>
