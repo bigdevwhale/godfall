@@ -1,0 +1,7 @@
+<resources>
+    <style name="Godfall" parent="GodfallBase">
+        <item name="android:windowSplashScreenBackground">@color/ink</item>
+        <!-- An explicit empty drawable prevents the launcher icon fallback. -->
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/empty_splash</item>
+    </style>
+</resources>

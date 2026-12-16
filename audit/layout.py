@@ -11,7 +11,7 @@ with sync_playwright() as pw:
  b=pw.chromium.launch()
  errors=[]
  problems={}
- for w,h,o in [(392,823,'p'),(823,392,'l'),(360,740,'s'),(740,360,'w'),(320,640,'t'),(640,320,'x'),(600,960,'a'),(840,1200,'b'),(1200,840,'c'),(960,600,'d')]:
+ for w,h,o in [(392,823,'p'),(823,392,'l'),(360,740,'s'),(740,360,'w'),(320,640,'t'),(640,320,'x'),(600,960,'a'),(768,1024,'i'),(840,1200,'b'),(1200,840,'c'),(960,600,'d')]:
     p=b.new_page(viewport=dict(width=w,height=h),is_mobile=True,has_touch=True,reduced_motion="reduce")
     p.on("pageerror",lambda e: errors.append(str(e)))
     p.goto((base.parent/'index.html').as_uri())

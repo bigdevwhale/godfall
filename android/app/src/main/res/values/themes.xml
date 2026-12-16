@@ -1,9 +1,10 @@
 <resources>
-    <style name="Godfall" parent="@android:style/Theme.Material.NoActionBar">
+    <style name="GodfallBase" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">#0C0D10</item>
         <item name="android:colorAccent">#E4C18A</item>
         <item name="android:statusBarColor">#0C0D10</item>
         <item name="android:navigationBarColor">#0C0D10</item>
     </style>
+    <style name="Godfall" parent="GodfallBase" />
     <color name="ink">#0C0D10</color>
 </resources>

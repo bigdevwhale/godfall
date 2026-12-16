@@ -13,9 +13,9 @@ const licenses = ["Alegreya"]
   .join("\n");
 const html = read("index.html")
   .replace(
-    /src="(assets\/[\w-]+\.png)"/g,
-    (_, src) =>
-      'src="data:image/png;base64,' + fs.readFileSync(path.join(__dirname, src)).toString("base64") + '"',
+    /(src|srcset)="(assets\/[\w-]+\.png)"/g,
+    (_, attr, src) =>
+      attr + '="data:image/png;base64,' + fs.readFileSync(path.join(__dirname, src)).toString("base64") + '"',
   )
   .replace("</head>", () => '<script type="text/plain" id="font-licenses">' + licenses + "</script></head>")
   .replace(/<link[^>]+style\.css[^>]*>/, () => "<style>" + css + "</style>")

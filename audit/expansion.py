@@ -88,13 +88,22 @@ with sync_playwright() as pw:
  ev("dialog.close();launch(21,true);while(screen==='story')handle('read-0');handle('cell-21');handle('home')")
  saved=ev('JSON.stringify(backupData())')
  ev("parseBackup(JSON.stringify(backupData()))")
+ def finish_lesson(*moves):
+  p.wait_for_function("!busy && B.turn===2")
+  assert ev("!guidedLesson() && !document.querySelector('.teach')")
+  for key in moves:
+   p.locator('[data-a="'+key+'"]:visible').last.tap(timeout=3000)
+  p.wait_for_function("screen==='reward'")
+  for key in ['pick-1','pick-0','travel-28','lessonmove-28']:
+   p.locator('[data-a="'+key+'"]:visible').last.tap(timeout=3000)
+  assert ev("!lesson && dialog.open && screen==='home'")
  for w,h in [(392,823),(823,392)]:
   p.set_viewport_size(dict(width=w,height=h))
   ev("handle('lesson')")
   for i in range(ev("exercises.length")):
    assert ev("lesson.step")==i
    p.locator('[data-a=card-2].teach' if i==7 else '.teach').first.tap(timeout=3000)
-  p.wait_for_function('!lesson && dialog.open')
+  finish_lesson('cell-30','cell-14')
   ev('dialog.close()')
   assert ev('JSON.stringify(backupData())')==saved
  ev("handle('lesson')")
@@ -102,7 +111,7 @@ with sync_playwright() as pw:
   assert ev('lesson.step')==i
   p.locator('[data-a=cell-28].teach' if i==7 else '.teach').first.tap(timeout=3000)
   if i==10:assert ev("pred.health[1]===byId(1).hp")
- p.wait_for_function('!lesson && dialog.open')
+ finish_lesson('card-4','cell-14')
  ev("dialog.close()")
  assert ev("JSON.stringify(backupData())")==saved
  print('Both lesson paths and live save OK')

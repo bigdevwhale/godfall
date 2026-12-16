@@ -28,8 +28,8 @@ android {
         applicationId = "game.godfall.android"
         minSdk = 29
         targetSdk = 36
-        versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 11
-        versionName = System.getenv("VERSION_NAME") ?: "0.6.0"
+        versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 12
+        versionName = System.getenv("VERSION_NAME") ?: "0.7.0"
     }
     sourceSets["main"].assets.srcDir(generated)
     signingConfigs.getByName("debug") {

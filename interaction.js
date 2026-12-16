@@ -9,6 +9,7 @@ const enemySpeed=()=>[1,2,4][preferences.speed];
 function applyPreferences(values) {
   Object.assign(preferences,values);
   document.documentElement.classList.toggle("still",preferences.reduce);
+  if(preferences.reduce) cardMotion.clear();
   document.documentElement.dataset.text=preferences.text;
   document.documentElement.classList.toggle("contrast",preferences.contrast);
 }
@@ -50,6 +51,9 @@ function switchOption(i) {
   saveOptions();
   if (i===1 || i===2 || i===8) render();
   settings();
+  const current=dialog.querySelector('[data-a="pref-'+i+'"]');
+  current?.focus({preventScroll:true});
+  current?.scrollIntoView({block:"nearest"});
   ding();
 }
 function confirmTarget(p) {
@@ -70,16 +74,48 @@ function saveNative() {
     lastCommit = json;
   }
 }
+function finishLaunch(){
+  const cover=document.getElementById("launch");
+  if(!cover)return;
+  const still=preferences.reduce || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const started=performance.now();
+  let timer;
+  function dismiss(event){
+    if(event?.type==="keydown" && !["Enter","Space","Escape"].includes(event.code))return;
+    if(event?.type==="click" || event?.type==="keydown"){
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+    clearTimeout(timer);
+    document.removeEventListener("click",dismiss,true);
+    document.removeEventListener("keydown",dismiss,true);
+    dialog.removeEventListener("close",dismiss);
+    cover.classList.add("reveal");
+    if(dialog.open) dialog.querySelector(".close")?.focus({preventScroll:true});
+    if(still || event)return cover.remove();
+    const fade={duration:240,easing:"ease-out"};
+    cover.animate([{opacity:1},{opacity:0}],fade).onfinish=()=>cover.remove();
+    if(dialog.open) dialog.animate([{opacity:0},{opacity:1}],fade);
+  }
+  document.addEventListener("click",dismiss,true);
+  document.addEventListener("keydown",dismiss,true);
+  dialog.addEventListener("close",dismiss);
+  timer=setTimeout(dismiss,2500);
+  Promise.all([cover.querySelector("img").decode(),document.fonts.ready]).then(()=>{
+    if(!cover.isConnected)return;
+    clearTimeout(timer);
+    timer=setTimeout(dismiss,Math.max(0,950-(performance.now()-started)));
+  },()=>dismiss());
+}
 function openHome(){
   memory=validMemory();
   render();
+  finishLaunch();
   if(preferences.welcomed || save || library.runs.length || library.cycle.length || unlocked.length)return;
   preferences.welcomed=true;
   saveOptions();
-  showModal("Первая засада",'<div class="welcome">'+painting(["lands",4],"Учебная засада")+
-    '<p>Культист целится в Рею. Узнайте, как предугадать выстрел и спасти её за один ход.</p>'+
-    '<small>13 шагов · Урок можно повторить в меню героев</small></div>',false,
-    '<div class="welcome-actions">'+primary("lesson","Пройти обучение")+btn("close","Я уже знаю правила","secondary")+'</div>');
+  showModal("Засада у ворот",lessonWelcome(),false,
+    '<div class="welcome-actions">'+primary("lesson","Пройти обучение")+btn("close","К выбору героя","secondary")+'</div>');
 }
 function boot() {
   loadLibrary();
@@ -126,7 +162,7 @@ function boot() {
 window.godfallBack = () => {
   if (enlarged?.open) { enlarged.close(); return true; }
   if (dialog.open) { if(!returnToCodex())dialog.close(); return true; }
-  if(lesson){if(!busy)leavePractice();return true;}
+  if(lesson){if(!busy)pauseLesson();return true;}
   if (screen === "home") return false;
   if (!busy) handle(screen === "battle" && (selection.skill || selection.swap || selection.card != null) ? "reset" : "menu");
   return true;
@@ -202,13 +238,26 @@ function enlargeArt(sheet,index) {
   enlarged.showModal();
 }
 const paragraphs = text => text.split("|").map(p=>"<p>"+p+"</p>").join("");
+function travelCompanion(i) {
+  const [name,role,,,skill]=companions[i];
+  return '<div class="travel-companion">'+allyFace(i)+'<div><b>'+name+' · '+role.toLowerCase()+
+    '</b><div>'+skills[skill][1]+'</div></div></div>';
+}
+function ambushCast() {
+  return '<div class="ambush-cast"><div class="cast-label">С вами в походе</div>'+
+    R.team.map(t=>travelCompanion(t.i)).join("")+
+    allies().filter(u=>u.summon).map(u=>'<div class="summon-note">'+u.name+
+      (u.pic===summons[2][1]?' · призван клятвой «Чаща»':' · призван реликвией')+'</div>').join("")+
+    '<div class="cast-label">Стража Судьи</div><div class="guards">'+
+    foes().map(u=>'<div>'+portrait(u)+'<span>'+u.name+'</span></div>').join("")+'</div></div>';
+}
 function storyView(p) {
   const number=R.tale.history.length+1;
   const page=pageArt(p.id,R.h,R.tale);
   const seal=["promise","echo","trial"].indexOf(p.id)+1;
   return '<section class="story chapter-'+p.id+'"><article>'+panelFrame+
     '<div class="frontispiece">'+plateButton(page,p.title)+
-    '<div class="caption">'+rule+''+(seal?"Печать "+seal+" из 3":"Лист "+number)+' · '+heroes[R.h].name+rule+'</div></div>'+
+    (p.id==="dawn"?ambushCast():'<div class="caption">'+rule+''+(seal?"Печать "+seal+" из 3":"Лист "+number)+' · '+heroes[R.h].name+rule+'</div>')+'</div>'+
     '<div class="verse"><small>'+(seal?'<span class="seal-count">'+seal+' / 3 · </span>':"")+p.label+'</small><h2>'+p.title+'</h2>'+paragraphs(p.text)+
     '<div class="answers">'+p.buttons.map((b,i)=>btn("read-"+i,b.replace(/ · ([+−-].+)$/, ' <span class="outcome'+(/\+\d+% пробуждения/.test(b)?" risk":"")+'">$1</span>'),p.buttons.length===1?"primary":"secondary")).join("")+
     '</div></div></article></section>';
@@ -219,7 +268,7 @@ function journal(book=R) {
   const history=t.history.map((p,i)=>btn("chapter-"+i,painting(pageArt(p.id,book.h,t),p.title)+
     '<span><small>'+p.label+'</small><b>'+p.title+'</b>'+(p.choice?'<em>'+p.choice+'</em>':"")+'</span>',"chapter-link"));
   showModal("Летопись · "+book.seed,
-    (t.boon != null ? "<p>"+mysteries[t.caseId][0]+" · "+(t.boon ? "+1 маны в первом раунде" : "+3 щита в начале боя")+"</p>" : "")+
+    (t.boon != null ? "<p>"+mysteries[t.caseId][0]+" · "+(t.boon ? "+1 к мане в первом раунде" : "+3 к щиту в начале боя")+"</p>" : "")+
     (history.length ? history.join("") : "<p>Здесь останутся прочитанные главы и ваши решения.</p>"),true,
     row([...(history.length?[btn("chapter-"+(history.length-1),"Последняя глава","secondary")]:[]),
       ...(book!==R?[btn("archive","В архив","secondary"),btn("replay","Повторить","secondary")]:[])]));
@@ -283,7 +332,7 @@ function heroSheet(i,tab=0) {
       trait(ic("shield"),h.passive,passiveRule(i),"Свойство")+
       trait(ic("star"),talents[i][0],talents[i][1],"Талант")+
       trait("✦",classLinks[i][0],classLinks[i].slice(1).join(" "),"Связка · раз за ход")+
-      trait(allyFace(h.ally),name+" · "+job,skills[skill][1],"Спутник")+
+      trait(allyFace(h.ally),name+" · "+job,skills[skill][1],"С вами с начала похода")+
       '<p class="bio-tip">'+hint+'</p><details class="paths"><summary>После победы над первым богом</summary>'+
       specs[i].map(([n,t],j)=>trait(art((4*i+j)%16,"spells"),n,t,"Специализация")).join("")+'</details>';
   }else if(tab===1){
@@ -294,7 +343,7 @@ function heroSheet(i,tab=0) {
       withBaseRules(()=>deckList(deck,gift));
   }else{
     body='<div class="bio-story"><small>'+epigraphs[i]+'</small><h3>'+story+'</h3>'+paragraphs(lead)+
-      '<p class="bio-tip">'+destinies[i][0]+'</p></div>';
+      '<p class="bio-tip">'+destinies[i][0]+'</p>'+travelCompanion(h.ally)+paragraphs(firstMeetings[i])+'</div>';
   }
   const browse=screen==="home";
   const footer=browse?'<div class="browse-heroes">'+btn("bio-"+((i+heroes.length-1)%heroes.length)+"-"+tab,"‹","round","Предыдущий герой")+
@@ -315,7 +364,7 @@ function dossier(u) {
   let info='<div class="unit-book"><div><div class="profile"><div class="bust">'+portrait(u)+'</div><div><h3>'+role+'</h3><p>'+subtitle+'</p></div></div>'+
     '<div class="read-stats">'+stats.map(([k,s,v])=>'<span>'+s+' '+valueIcon(k,v)+'</span>').join("")+'</div>'+
     (flags.length?'<p>'+flags.join(" · ")+'</p>':"")+'</div><div>'+risk;
-  if(u.mate!=null)info+="<p>Доверие · "+(R.team.find(t=>t.i===u.mate)?.trust||0)+"/2. Каждый уровень даёт 2 ОЗ. На втором ещё +1 к атаке.</p>";
+  if(u.mate!=null)info+="<h3>В вашем отряде</h3><p>"+recruitReasons[u.mate]+"</p><p>Доверие · "+(R.team.find(t=>t.i===u.mate)?.trust||0)+"/2. Каждый уровень даёт 2 ОЗ. На втором уровне спутник также получает +1 к атаке.</p>";
   if(u.hero && R.rules)info+="<h3>"+talents[R.h][0]+"</h3><p>"+(R.h===8 && R.rules<6?"Рассол создаёт на герое 4 щита.":talents[R.h][1])+"</p>";
   if (u.boss) info+="<h3>"+rites[R.god][0]+"</h3><p>"+rites[R.god][1]+"</p>";
   if (ab) info+="<h3>"+ab[0]+" · "+valueIcon("will",ab[2])+"</h3>"+skillInfo(ab);
@@ -373,7 +422,7 @@ function explain(el,hold=false,point) {
     if (f) showModal("Прогноз",allies().map(t=>"<p>"+t.name+" · "+t.hp+" → "+pred.health[t.id]+" ОЗ</p>").join(""));
     else showModal(place()[0],"<p>"+place()[2]+"</p><p>Каждый шаг прибавляет "+pace()+"% пробуждения. На 100% придёт Пожиратель.</p>"+(screen==="battle" && foes().some(u=>u.boss) ? inspect():""));
   } else if (el.closest(".finish small")) showModal("Стопки карт", [B.draw,B.discard].map((pile,j)=>"<h3>"+(j?"Сброс":"В колоде")+"</h3><p>"+(pile.map(i=>cards[i][0]).sort().join(" · ") || "Пусто")+"</p>").join(""));
-  else if (el.closest(".hint")) help();
+  else if (el.closest(".hint")) lesson ? lessonHelp() : help();
   else if (cmd==="zoom") { const [,sheet,idx]=b.dataset.a.split("-"); enlargeArt(sheet,+idx); }
   else if (el.closest(".resources small")) toast("Замените карту в руке на другую из колоды.");
   else if (el.closest(".pools span")) {

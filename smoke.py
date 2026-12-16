@@ -23,7 +23,13 @@ with sync_playwright() as pw:
     click('hero-1')
     click('new')
     click('read-0')
+    assert ev("""nextPage().id==="dawn" &&
+        document.querySelector(".travel-companion").textContent.includes(companions[R.team[0].i][0]) &&
+        [...document.querySelectorAll(".guards span")].map(n=>n.textContent).join()===foes().map(u=>u.name).join()""")
     click('read-0')
+    click('brief')
+    assert ev("dialog.open && dialog.innerText.includes(companions[R.team[0].i][0])")
+    click('close')
     page.wait_for_selector(".arena:not(.waiting) canvas")
     assert ev("arena.enabled && document.querySelectorAll('.arena button[style]').length===54")
     assert ev("""Object.entries(frames).every(([name,boxes])=>{

@@ -19,6 +19,15 @@ body {
   font: 16px/1.4 var(--serif);
   min-height: 100vh;
 }
+#launch {
+  position:fixed;inset:0;display:block;z-index:1000;background:#0c0d10;
+  touch-action:manipulation;user-select:none;
+}
+#launch img {display:block;width:100%;height:100%;object-fit:cover}
+#launch.reveal {pointer-events:none}
+/* The first-run dialog is in the browser's top layer, above any z-index. */
+#launch:not(.reveal) ~ #dialog {visibility:hidden}
+#launch ~ #dialog::backdrop {background:transparent;backdrop-filter:none}
 .landscape,
 .landscape:after {
   position: fixed;
@@ -28,12 +37,10 @@ body {
 }
 .landscape:after {
   content: "";
-  background:
-    linear-gradient(#05090ee6, transparent 36%, #05080c2b 61%, #07090cef),
-    radial-gradient(ellipse, #0e11159c 18%, transparent 75%);
+  background: linear-gradient(#10172b69,#12131925 34%,#1318287a 70%,#090a12dc);
 }
-body.playing .landscape:after {
-  background: #080c11bb;
+body.playing .landscape:after, body:has(.combat) .landscape:after {
+  background: linear-gradient(#0b101db0,#151a2094 54%,#090b10e8);
 }
 h1,
 h2,
@@ -97,14 +104,19 @@ button:disabled {
   width: 100%;
   aspect-ratio: 1;
   background-size: 400% 400%;
-  background-image: url(assets/new-folio-faces.png);
+  background-image: url(assets/vale-faces.png);
 }
 .heroes {
   background-size: 200% 200%;
-  background-image: url(assets/ink-a.png);
+  background-image: url(assets/vale-ink-a.png);
 }
 .spells {
-  background-image: url(assets/new-folio-spells.png);
+  background-image: url(assets/vale-spells.png);
+  background-size: 400% 430%;
+}
+.companion-face {
+  background-image: url(assets/vale-allies.png);
+  background-size: 300% 200%;
 }
 .tools {
   position: absolute;
@@ -754,16 +766,8 @@ aside h3 {
 .intent .art {
   filter: contrast(1.13) brightness(1.12);
 }
-body.playing .landscape:after {
-  background: linear-gradient(#05080dba, #070b10cc);
-}
-.landscape,
-.mapboard {
-  background: #12161a url(assets/new-folio-valley.png) center/cover;
-}
-.mapboard {
-  background-color: #676971;
-  background-blend-mode: multiply;
+.landscape {
+  background: #12161a url(assets/vale-valley.png) center/cover;
 }
 .mapboard .spot {
   background: #12131422;
@@ -1215,12 +1219,6 @@ button.camera {
   }
 }
 
-body:has(.combat) .landscape {
-  background: #10141a url(assets/new-bastion.png) center/cover;
-}
-body:has(.combat) .landscape:after {
-  background: linear-gradient(#05081274, #0c101829, #00050b94);
-}
 body:has(.combat) .hint,
 body:has(.combat) .combathead {
   text-shadow:
@@ -1667,14 +1665,17 @@ p strong,
   aspect-ratio: var(--ratio);
   background-repeat: no-repeat;
 }
+.print.opening {
+  background-image: url(assets/vale-opening.png);
+}
 .volume0 {
-  background-image: url(assets/new-tales-a.png);
+  background-image: url(assets/vale-cards-a.png);
 }
 .volume1 {
-  background-image: url(assets/new-tales-b.png);
+  background-image: url(assets/vale-cards-b.png);
 }
 .volume2 {
-  background-image: url(assets/new-tales-c.png);
+  background-image: url(assets/vale-cards-c.png);
 }
 .amount {
   display: inline-flex;
@@ -1938,14 +1939,19 @@ p strong,
   }
 }
 .mapboard {
-  background:#c9a163 url(assets/region-maps.png) no-repeat;
-  background-size:202% 303%;
-  background-position:calc(1% + var(--column)*98%) calc(.7% + var(--line)*49.3%);
+  background:#c9a163 url(assets/vale-maps.png) no-repeat;
+  background-size:303% 303%;
+  background-position:calc(13% + var(--column)*74%) calc(.7% + var(--line)*49.3%);
   background-blend-mode: normal;
   box-shadow:
     0 0 0 4px #171310,
     0 0 0 6px #ac8557,
     0 15px 40px #000b;
+}
+.mapboard.ash {
+  background-image: url(assets/vale-ash.png);
+  background-position: center;
+  background-size: cover;
 }
 .mapboard .spot,
 .mapboard .spot:nth-child(even) {
@@ -2660,7 +2666,6 @@ kbd {border:1px solid var(--edge);background:#121418;padding:.15em .42em;color:v
   .combat .arena {flex:none;}
   .combat.depth {--board:min(63.3vw,calc((69.5vh - 5em) / .575));}
   .combathead {position:relative;}
-  body:has(.combat) .landscape:after {background:linear-gradient(#070b13b8,#070b112d 36%,#0509118a 64%,#090c11 94%);}
   .resources,.finish {width:16vw;max-width:29vh;}
   .bottom {gap:1.6vw;}
   .hand {gap:.82vw;}
@@ -3096,8 +3101,8 @@ button.round, button.round:enabled:hover {
 }
 
 /* The painted sheets share the same 2 x 2 portrait layout. */
-.heroes.ink1 {background-image:url(assets/ink-b.png)}
-.heroes.ink2 {background-image:url(assets/ink-c.png)}
+.heroes.ink1 {background-image:url(assets/vale-ink-b.png)}
+.heroes.ink2 {background-image:url(assets/vale-ink-c.png)}
 .pages,.answers,.facestrip,.profile {display:flex;align-items:center;justify-content:center;gap:.75em}
 .pages {margin:.3em auto;position:relative;z-index:3}
 .pages button.round {font-size:20px;line-height:1;width:36px;height:36px;padding:0}
@@ -3214,24 +3219,29 @@ button:disabled {pointer-events:auto}
   background-size:calc(200% * var(--bleed)) calc(300% * var(--bleed));
   background-position:calc(50% + (var(--column) - .5) * 97.4%) calc(50% + (var(--line) - 1) * 49.35%);
 }
-.plate-0 {background-image:url(assets/saga-0.png)}
-.plate-1 {background-image:url(assets/saga-1.png)}
-.plate-2 {background-image:url(assets/saga-2.png)}
-.plate-3 {background-image:url(assets/saga-3.png)}
-.plate-4 {background-image:url(assets/saga-4.png)}
-.plate-5 {background-image:url(assets/saga-5.png)}
-.plate-6 {background-image:url(assets/saga-6.png)}
-.plate-7 {background-image:url(assets/saga-7.png)}
-.plate-8 {background-image:url(assets/saga-8.png)}
-.plate-9 {background-image:url(assets/saga-9.png)}
-.plate-10 {background-image:url(assets/saga-10.png)}
-.plate-world {background-image:url(assets/saga-world.png)}
-.plate-road {background-image:url(assets/saga-road.png)}
-.plate-road2 {background-image:url(assets/saga-road2.png)}
-.plate-trace {background-image:url(assets/saga-trace.png)}
-.plate-trace2 {background-image:url(assets/saga-trace2.png)}
-.plate-lands {background-image:url(assets/saga-lands.png)}
-.plate-realms {background-image:url(assets/saga-realms.png)}
+/* Crop the wider panels around their centers in the same 3:2 window. */
+.painting:is(.plate-4,.plate-5,.plate-trace2,.plate-realms) {
+  background-size: 308.1% 308.1%;
+  background-position-x: calc(13% + var(--column) * 74%);
+}
+.plate-0 {background-image:url(assets/vale-saga-0.png)}
+.plate-1 {background-image:url(assets/vale-saga-1.png)}
+.plate-2 {background-image:url(assets/vale-saga-2.png)}
+.plate-3 {background-image:url(assets/vale-saga-3.png)}
+.plate-4 {background-image:url(assets/vale-saga-4.png)}
+.plate-5 {background-image:url(assets/vale-saga-5.png)}
+.plate-6 {background-image:url(assets/vale-saga-6.png)}
+.plate-7 {background-image:url(assets/vale-saga-7.png)}
+.plate-8 {background-image:url(assets/vale-saga-8.png)}
+.plate-9 {background-image:url(assets/vale-saga-9.png)}
+.plate-10 {background-image:url(assets/vale-saga-10.png)}
+.plate-world {background-image:url(assets/vale-saga-world.png)}
+.plate-road {background-image:url(assets/vale-saga-road.png)}
+.plate-road2 {background-image:url(assets/vale-saga-road2.png)}
+.plate-trace {background-image:url(assets/vale-saga-trace.png)}
+.plate-trace2 {background-image:url(assets/vale-saga-trace2.png)}
+.plate-lands {background-image:url(assets/vale-saga-lands.png)}
+.plate-realms {background-image:url(assets/vale-saga-realms.png)}
 #root .story {min-height:calc(100svh - clamp(44px,6.1vh,70px));height:auto;padding:3vh 2vw;place-items:center}
 .story article {width:min(96vw,78em);gap:clamp(20px,3vw,54px);padding:clamp(25px,3.8vw,60px)}
 .frontispiece {width:50%;min-width:0;flex:none}
@@ -3272,7 +3282,7 @@ dialog.viewer .close {position:absolute;right:6px;top:6px;min-width:40px;min-hei
 .encounter:has(.victory-art) h2 {margin-top:.18em}
 .encounter:has(.victory-art) .offers {margin-block:1.35em}
 @media (max-width:800px) and (orientation:portrait) {
-  #root .story {display:grid;min-height:calc(100svh - 45px);padding:12px 9px}
+  #root .story {display:grid;padding:12px 9px}
   .story article {flex-direction:column;gap:15px;width:100%;padding:clamp(20px,5.5vw,36px)}
   .frontispiece {width:100%;max-width:490px}
   .frontispiece .caption {display:none}
@@ -3403,10 +3413,19 @@ dialog .facestrip {margin:.45em auto 0;gap:6px;flex-wrap:nowrap;justify-content:
 .world aside.hunting meter::-webkit-meter-even-less-good-value {background:#de6548}
 .world .mapboard {grid-template-rows:repeat(6,minmax(0,1fr))}
 .world .mapboard .spot {min-height:0;aspect-ratio:auto}
+@media(orientation:portrait) and (min-width:641px) and (max-width:950px){
+  .world .map-keys {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .world .mapboard {max-width:63dvh;margin-inline:auto}
+  .world aside {padding:1.25em}
+  .world aside h3,.world aside p {margin-block:.45em}
+  #root .top button.round {width:42px;height:42px}
+  #root .chapter-dawn .ambush-cast {font-size:18px}
+}
 .encounter.prune {min-height:0;max-height:calc(100dvh - clamp(44px,6.1vh,70px));display:flex;flex-direction:column;justify-content:flex-start}
 .encounter.prune .offers {overflow-y:auto;min-height:0;padding:5px;flex:1;align-content:start}
 .encounter.prune .skip {flex:none;align-self:center}
 @media (max-width:640px) and (orientation:portrait){
+  #root .story {min-height:calc(100svh - 45px)}
   .world aside {padding:16px}
   .world p {margin:.48em 0}
   .world h3 {margin:.2em auto}
@@ -3967,7 +3986,7 @@ dialog .scroll-more:not([hidden])+footer {margin-top:0}
 }
 
 /* Horizons, mission objectives and small-screen combat. */
-.plate-horizons {background-image:url(assets/saga-horizons.png)}
+.plate-horizons {background-image:url(assets/vale-saga-horizons.png)}
 .art.horizon-face {
   background-size:300% 300%;
   background-position:calc(12.5% + var(--column)*75%) calc(var(--line)*50%);
@@ -4019,7 +4038,7 @@ dialog .scroll-more:not([hidden])+footer {margin-top:0}
 
 @media (max-width:950px), (max-height:660px) {
   .home .champ .details strong {margin:.1em 0;line-height:1.15}
-  .home .champ .details .summary {font-size:clamp(10px,calc(var(--size)/12.6),17px);line-height:1.12}
+  .home .champ .details .summary {font-size:clamp(11px,calc(var(--size)/12),17px);line-height:1.12}
   .home .champ .details .stats {font-size:clamp(10px,calc(var(--size)/11.9),16px)}
 }
 
@@ -4028,6 +4047,20 @@ dialog .scroll-more:not([hidden])+footer {margin-top:0}
 .welcome .painting {width:min(100%,40dvh);margin:auto;border:1px solid #ae8754}
 .welcome p {font:600 clamp(17px,2.1vh,21px)/1.28 var(--type);margin:.7em 0}
 .welcome small {color:#e2c38c}
+.lesson-cast {display:flex;justify-content:center;gap:6%;margin:.5em 0}
+.lesson-cast>div {width:46%;font:500 .93em/1.26 var(--serif);color:#e9dfce}
+.lesson-cast b {display:block;color:#ffdea0;font-size:1.12em;margin-top:.3em}
+.lesson-cast .art {
+  position:relative;display:block;inset:auto;width:min(100%,14dvh,126px);height:auto;aspect-ratio:1;
+  margin:auto;border-radius:50%;border:2px solid #bf955e;box-shadow:0 3px 14px #000b;
+}
+@media(max-height:520px) and (orientation:landscape){
+  .lesson-cast {margin:.2em 0}
+  .lesson-cast>div {display:grid;grid-template-columns:auto 1fr;align-items:center;text-align:left;column-gap:9px}
+  .lesson-cast .art {grid-row:1/3;width:44px}
+  .lesson-cast b {margin:0}
+  .welcome small {font-size:14px}
+}
 dialog:has(.welcome) {width:min(96vw,480px)}
 .welcome-actions {width:100%;display:grid;justify-items:center;gap:6px}
 .welcome-actions button {max-width:100%;font-size:clamp(14px,4vw,18px);min-height:44px}
@@ -4101,4 +4134,255 @@ dialog:has(.welcome) {width:min(96vw,480px)}
   #root .combat .combathead>span small {display:none}
   #root .combat .combathead>span {font-size:11px}
   #root .combat .combathead .camera-switch button {width:30px}
+}
+
+/* The briefing uses the same portraits as the board. */
+.chapter-dawn .frontispiece {width:41%}
+.chapter-dawn .frontispiece .illustration {width:min(100%,44vh);margin:auto}
+.ambush-cast {text-align:left;font:500 clamp(15px,1.15vw,19px)/1.18 var(--serif)}
+.cast-label {margin:1em 0 .45em;color:#d5b178;font:700 .8em var(--display);letter-spacing:.08em;text-transform:uppercase}
+.travel-companion,.guards>div {display:flex;align-items:center;gap:.7em}
+.travel-companion {text-align:left;padding:.6em;border-block:1px solid #ae875460;background:#080e1399}
+.travel-companion b {color:#ffe0a6}
+.travel-companion .art,.guards .art {flex:none;width:3.4em;aspect-ratio:1;border:1px solid #ae8754;border-radius:50%}
+.guards {display:flex;justify-content:space-around;gap:.3em;text-align:center}
+.guards>div {flex:1;flex-direction:column;gap:.22em}
+.guards .art {width:2.7em;border-color:#a76850}
+@media(max-width:800px),(max-height:550px){
+  .chapter-dawn .frontispiece .illustration {display:none}
+  .chapter-dawn .frontispiece {width:100%;max-width:100%}
+  .chapter-dawn .cast-label:first-child {margin-top:0}
+  .chapter-dawn .cast-label {margin-top:.65em}
+  .chapter-dawn .verse p {margin:.52em 0}
+  .chapter-dawn .verse h2 {margin-bottom:.28em}
+}
+@media(orientation:landscape) and (max-height:550px){
+  .chapter-dawn .frontispiece {width:36%}
+  .chapter-dawn .ambush-cast {font-size:14px}
+}
+
+/* Transient cards sit above the table, outside its grid and clipping regions. */
+.finish small .draw-pile {margin-left:0}
+.draw-pile,.discard-pile {white-space:nowrap;display:inline-flex;align-items:center;gap:.22em}
+.card-flight,.card-flash,.pile-note {
+  position:fixed;left:0;top:0;z-index:120;pointer-events:none;user-select:none;
+  will-change:transform,opacity;
+}
+.card-flight *,.card-flash * {pointer-events:none!important}
+.card-flight {perspective:700px}
+.turn-card {width:100%;height:100%;transform-style:preserve-3d}
+.turn-card>*,.card-back:before,.card-back:after {
+  position:absolute;inset:0;backface-visibility:hidden;
+}
+.turn-card>.card {
+  width:100%;height:100%;max-width:none;min-height:0;
+  background:#12161c;container-type:inline-size;
+}
+.turn-card>.card>.miniature {
+  inset:3% 3.5% auto;height:44%;width:93%;
+  mask-image:linear-gradient(black 80%,transparent);
+}
+.casting .turn-card>.card {box-shadow:0 6px 24px #170e08bb,0 0 16px #f4bf66a6}
+.casting .turn-card>.card>.miniature {filter:brightness(1.25) saturate(1.18)}
+.card-glint {
+  position:absolute;inset:0;z-index:5;
+  background:linear-gradient(112deg,transparent 37%,#ffebbb44 48%,#fff5ce80 50%,transparent 60%) 100% 0 / 310% 100%;
+}
+.pile-note {
+  color:#ffe7b0;border:1px solid #b08a54;border-radius:4px;padding:.3em .8em;
+  font:700 15px/1.2 var(--serif);background:#121217f5;box-shadow:0 3px 12px #08080bbd;
+  white-space:nowrap;translate:-50% 0;
+}
+.card-back {
+  transform:rotateY(180deg);border:2px solid #dcb375;border-radius:4%;
+  background:
+    radial-gradient(ellipse at center,#65301e 0%,#45251b 23%,transparent 55%),
+    repeating-conic-gradient(from 6deg,#c9944925 0 2deg,transparent 2deg 12deg),
+    linear-gradient(120deg,#162131,#303541 40%,#101622 74%);
+  box-shadow:inset 0 0 0 3px #1c1820,inset 0 0 0 4px #a77c44,0 9px 14px #0009;
+}
+.card-back:before,.card-back:after {content:"";inset:8%;border:1px solid #d6aa60;border-radius:12%}
+.card-back:after {inset:22%;border-radius:50%;box-shadow:0 0 0 3px #241d20,0 0 0 4px #ad8149}
+.card-back i {
+  position:absolute;inset:15%;background:linear-gradient(110deg,#b77d39,#ffedae 47%,#ad6c2d);
+  clip-path:polygon(50% 0,56% 36%,84% 17%,64% 44%,100% 50%,64% 56%,84% 83%,56% 64%,50% 100%,44% 64%,16% 83%,36% 56%,0 50%,36% 44%,16% 17%,44% 36%);
+}
+.card-flash {
+  translate:-50% -50%;border:2px solid;border-radius:50%;
+  box-shadow:0 0 9px,inset 0 0 10px;
+  background:radial-gradient(circle,#fff6d8b0,transparent 58%);
+}
+.prize-face {
+  display:grid;grid-template-rows:66% 1fr;padding:5%;gap:3%;
+  background:#151418;border:2px solid #e8ba74;box-shadow:inset 0 0 0 3px #372713,0 6px 24px #070704cf,0 0 22px #ffc9677a;
+  text-align:center;color:#ffdda0;font:700 clamp(13px,3.8vw,16px)/1.07 var(--serif);
+}
+.prize-face .miniature {height:100%;width:100%;aspect-ratio:auto}
+.prize-face b {align-self:center}
+.forgetting .prize-face {filter:grayscale(.82)}
+@media(prefers-reduced-motion:no-preference) {
+  html:not(.still) .reward .offers {animation:none}
+  html:not(.still) .reward .offers .choice {
+    animation:revealReward .42s cubic-bezier(.16,.76,.35,1) backwards;
+  }
+  html:not(.still) .reward .offers .choice:nth-child(2) {animation-delay:.08s}
+  html:not(.still) .reward .offers .choice:nth-child(3) {animation-delay:.16s}
+}
+@keyframes revealReward {
+  from {opacity:0;transform:perspective(680px) translateY(28px) rotateY(-72deg) scale(.86)}
+  67% {opacity:1;transform:perspective(680px) translateY(-3px) rotateY(5deg) scale(1.012)}
+  to {transform:perspective(680px) translateY(0) rotateY(0) scale(1)}
+}
+
+/* Multi-line decisions need a frame that grows with the answer. */
+#root .story {align-items:safe center}
+.verse p,.travel-companion,.encounter .choice>span {color:#f6ead7;text-shadow:0 1px 3px #090706}
+.offer-intro {text-shadow:0 1px 4px #070608,0 0 12px #08080b}
+.encounter .offer-intro p {color:#fff2d9;text-wrap:pretty}
+#root .verse .answers:has(.outcome) {gap:6px}
+#root .verse .answers button:has(.outcome) {
+  min-height:44px;padding:.52em .85em;line-height:1.2;gap:12px;
+  background:linear-gradient(105deg,#33291e,#15191d);border:1px solid #b59765;
+  box-shadow:inset 0 0 0 2px #100f10,inset 0 0 0 3px #96734255;
+  color:#ffe2ae;border-radius:4px;
+}
+.answers button:has(.outcome) .iron {display:none}
+#root .verse .answers button:has(.outcome):is(:hover,:focus-visible) {background:#443627;border-color:#ffe3a2}
+.verse .answers .outcome {font-size:.96em;color:#a6e7d4;text-wrap:balance}
+.verse .answers .outcome.risk {color:#ffb397}
+@media(orientation:portrait) and (max-height:700px){
+  #root .chapter-dawn .verse p {margin:.3em 0}
+  .chapter-dawn .travel-companion {padding:.35em}
+  .chapter-dawn .cast-label {margin:.4em 0 .25em}
+  .chapter-dawn .guards .art {width:2.3em}
+  .story.chapter-case .frontispiece {width:24dvh}
+  #root .encounter.friend {padding:8px 12px}
+  .friend .offer-intro h2,.friend .offer-intro p {margin:5px 0}
+  #root .friend .offers {margin-block:8px;gap:6px}
+  #root .friend .choice {grid-template-columns:52px minmax(0,1fr);padding:10px 14px;gap:2px 9px}
+  #root .friend .choice>.art {width:52px;height:52px}
+}
+@media(orientation:landscape) and (max-height:380px){
+  #root .story article {gap:12px;padding:12px 16px}
+  #root .chapter-dawn .verse p {margin:.3em 0}
+  .chapter-dawn .frontispiece {width:33%}
+  #root :is(.chapter-case,.chapter-trial) .verse .answers {flex-flow:row nowrap}
+  #root :is(.chapter-case,.chapter-trial) .verse .answers button.secondary {flex-direction:column;justify-content:center;text-align:center;padding:5px 8px;gap:3px}
+  #root :is(.chapter-case,.chapter-trial) .outcome {text-align:center;max-width:100%}
+  #root .encounter.friend .choice {padding-block:6px;grid-template-columns:56px minmax(0,1fr);column-gap:8px}
+  #root .world aside .map-keys {row-gap:0}
+}
+@media(orientation:landscape) and (max-height:420px){
+  #root .encounter.friend .choice {
+    grid-template-columns:52px minmax(0,1fr) auto;grid-template-rows:auto auto;
+  }
+  #root .friend .choice>.art {grid-area:1/1/3/2}
+  #root .friend .choice>b {grid-area:1/2}
+  #root .friend .choice>small {grid-area:1/3;justify-self:end}
+  #root .friend .choice>span {grid-area:2/2/3/4}
+}
+@media(orientation:landscape) and (max-height:340px){
+  #root .story.chapter-case .frontispiece {width:27%}
+  #root .story.chapter-case article {padding-block:10px}
+}
+
+/* Keep the selected setting in view even as changing type size reflows the list. */
+.folio .options .option {gap:.6em;line-height:1.22;flex-wrap:wrap}
+.folio .option b {margin-left:auto}
+.folio .option:is(:focus-visible,:hover) {background-color:#b9915024}
+.folio .options small {display:block;line-height:1.35;color:#e3d6c1;padding:.35em}
+.folio .guide button,.folio .manual-nav button {min-height:40px}
+dialog .scroll-more:not([hidden]) {height:38px}
+@media(max-height:400px){
+  dialog .scroll-more:not([hidden]) {height:32px}
+}
+html:is([data-text="1"],[data-text="2"]) .folio .options .option {font-size:1em}
+html:is([data-text="1"],[data-text="2"]) #root :is(.travel-companion,.offer-intro p,.choice>span,.verse .answers button) {
+  font-size:calc(clamp(15px,1.22vw,20px) * var(--reading));line-height:1.25
+}
+#root .reading .jump-answers {
+  color:#ffe0a2;background:#262018;border:1px solid #aa874d;border-radius:4px;
+  font:700 clamp(14px,1.2vw,18px) var(--serif);padding:3px 9px;min-height:34px;
+}
+.jump-answers[hidden] {display:none!important}
+
+/* In compact combat, keep the attack icon next to the enemy's power. */
+@media(max-width:640px) and (orientation:portrait),(orientation:landscape) and (max-height:660px){
+  #root .combat .hint {color:#fff3dd;background:#0b1118de;text-shadow:0 1px 2px #000}
+  #root .combat .combathead .turn-speed {min-height:36px;min-width:36px}
+  #root .combat .combathead .camera-switch button {min-width:34px;min-height:36px}
+  #root .combat .camera-switch button[aria-pressed=true] {box-shadow:inset 0 -2px #fed990;color:#ffe7ab}
+  #root .combat .right .intent strong {font-size:15px;line-height:1}
+  #root .intents:not(:has(.intent:nth-child(5))) .intent strong .icon {display:inline-block;font-size:14px;vertical-align:middle}
+  #root .combat .right .intent:focus-visible {outline-offset:-3px}
+  #root .top button.library {min-height:36px}
+  #root .top button.round {width:36px;height:36px}
+}
+@media(orientation:portrait) and (min-width:360px) and (max-width:640px) and (min-height:730px){
+  #root .hand .card>.effect {font-size:clamp(12px,min(3.42vw,1.66dvh),15px);color:#fff3df}
+  #root .combat .center .hint {font-size:clamp(14px,3.7vw,15px)}
+}
+
+/* The guide uses the normal play surface and keeps the board unobstructed. */
+#root .lesson-bar {display:flex;justify-content:space-between;align-items:center;gap:5px}
+.lesson-stage,.lesson-exit {
+  font:700 clamp(14px,1.3vw,19px)/1.1 var(--serif);color:#ffdc9b;
+  min-height:36px;border:none;padding:0 5px;
+}
+.lesson-stage {flex:1}
+.lesson-stage span {color:#a7e4dc;margin-right:.45em;font-variant-numeric:tabular-nums}
+.lesson-exit {color:#eadbc3}
+.lesson-stage:is(:hover,:focus-visible),.lesson-exit:is(:hover,:focus-visible) {background:#d4b67426}
+#root:has(.lesson-bar) .combat .center .hint {
+  border:1px solid #c29756b3;border-inline:none;color:#fff3dd;line-height:1.16;
+  background:linear-gradient(90deg,#12151b,#29221b,#12151b);
+  text-align:center;text-wrap:balance;font-weight:600;cursor:help;
+}
+#root:has(.lesson-bar) .combat .center .hint.lesson-error {color:#ffe5d4;border-color:#ef9776;background:#4b2019}
+html:is([data-text="1"],[data-text="2"]) #root:has(.lesson-bar) .hint .lesson-text {
+  font-size:min(calc(1em * var(--reading)),clamp(14px,4.45vmin,16.5px));line-height:1.08;
+}
+@media(orientation:portrait) and (max-height:765px),(orientation:landscape) and (max-height:380px){
+  html:is([data-text="1"],[data-text="2"]) .lesson-bar ~ .reward .victory-art {display:none}
+}
+#root:has(.lesson-bar) .combat .center .hint:has(.lesson-text) {position:relative;padding-inline:5px 25px}
+#root:has(.lesson-bar) .hint:has(.lesson-text)::after {
+  content:"?";position:absolute;right:4px;top:50%;transform:translateY(-50%);
+  width:17px;height:17px;border-radius:50%;border:1px solid #cfae77;
+  font:700 14px/17px var(--serif);color:#ffd697;
+}
+.lesson-deck {
+  padding:6px 12px;min-height:38px;display:inline-flex;align-items:center;gap:6px;
+  background:#101723df;border:1px solid #c69959;color:#ffdea4;font:700 16px/1.1 var(--serif);
+}
+#root .combat.guided .board .cell:not(.teach,.selected):not(:has(.unit)) {filter:brightness(.72)}
+#root .combat.guided .board .cell.focus:not(.teach)::after {box-shadow:none;background:transparent}
+#root .combat.guided .arena .cell:not(.teach,.selected) {background-color:#06091226}
+#root:has(.guided) .hand .card:not(.teach):not(.picked),
+#root .guided .intent:not(.teach),#root:has(.guided) .bottom .replace,
+#root:has(.guided) .finish button:not(.teach) {opacity:.68}
+#root .combat.guided .cell.teach,#root:has(.guided) button.teach {
+  outline:3px solid #ffe08d!important;outline-offset:-3px;
+  box-shadow:inset 0 0 14px #ffcd7285,0 0 7px #c48e48!important;
+}
+#root .combat.guided .arena .cell.teach {background:#ffd26422}
+@media(prefers-reduced-motion:no-preference){
+  html:not(.still) #root .combat.guided .cell.teach {animation:lessonLight 1.4s ease-in-out infinite alternate}
+}
+@keyframes lessonLight {
+  from {filter:brightness(1.02)}
+  to {filter:brightness(1.44) drop-shadow(0 0 4px #ffda84)}
+}
+#root .lesson-bar ~ .world .route-link {text-wrap:balance;max-width:100%;padding:4px 8px;white-space:normal}
+#root .lesson-bar ~ .world .mapboard .near {background-color:#e5ad4655;outline:2px solid #ffe9ae;outline-offset:-2px}
+@media(max-width:370px){
+  .lesson-stage,.lesson-exit {font-size:13px;padding:0 2px}
+  .lesson-stage span {margin-right:.16em}
+}
+@media(orientation:portrait) and (max-width:640px){
+  #root:has(.lesson-bar) .combat .center .hint {font-size:clamp(13px,3.8vw,16px)}
+}
+@media(orientation:landscape) and (max-height:660px){
+  #root .lesson-bar ~ .world .mapboard {width:min(100%,(100dvh - 110px)*1.5)}
+  #root:has(.lesson-bar) .combat .center .hint {font-size:clamp(13px,3.4dvh,16px);line-height:1.1}
 }

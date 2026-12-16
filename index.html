@@ -7,6 +7,10 @@
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
+    <picture id="launch" role="status" aria-label="Загрузка игры">
+      <source media="(min-aspect-ratio: 8/5)" srcset="assets/vale-splash-wide.png" />
+      <img src="assets/vale-splash.png" fetchpriority="high" alt="" />
+    </picture>
     <div class="landscape"></div>
     <main id="root"></main>
     <dialog id="dialog"></dialog>
@@ -16,14 +20,14 @@
     <script src="story.js"></script>
     <div hidden id="atlases">
       <img alt="" id="sorcery" src="assets/new-sorcery.png" />
-      <img alt="" id="actors-a" data-src="assets/new-actors-a.png" />
-      <img alt="" id="actors-b" data-src="assets/new-actors-b.png" />
-      <img alt="" id="actors-c" data-src="assets/new-actors-c.png" />
-      <img alt="" id="actors-d" data-src="assets/new-actors-d.png" />
-      <img alt="" id="actors-e" data-src="assets/new-actors-e.png" />
-      <img alt="" id="actors-f" data-src="assets/new-actors-f.png" />
-      <img alt="" id="actors-g" data-src="assets/actors-g.png" />
-      <img alt="" id="actors-h" data-src="assets/actors-h.png" />
+      <img alt="" id="actors-a" data-src="assets/vale-actors-a.png" />
+      <img alt="" id="actors-b" data-src="assets/vale-actors-b.png" />
+      <img alt="" id="actors-c" data-src="assets/vale-actors-c.png" />
+      <img alt="" id="actors-d" data-src="assets/vale-actors-d.png" />
+      <img alt="" id="actors-e" data-src="assets/vale-actors-e.png" />
+      <img alt="" id="actors-f" data-src="assets/vale-actors-f.png" />
+      <img alt="" id="actors-g" data-src="assets/vale-actors-g.png" />
+      <img alt="" id="actors-h" data-src="assets/vale-actors-h.png" />
       <img alt="" id="icons" data-src="assets/clear-icons.png" />
       <img alt="" id="shrine" data-src="assets/new-shrine.png" />
       <img alt="" id="altar-stone" data-src="assets/new-altar-stone.png" />
@@ -35,8 +39,10 @@
     <script src="frames.js"></script>
     <script src="spells.js"></script>
     <script src="arena.js"></script>
+    <script src="card-motion.js"></script>
     <script src="interaction.js"></script>
     <script src="expansion.js"></script>
+    <script src="lesson.js"></script>
     <script src="codex.js"></script>
     <script src="ui.js"></script>
   </body>

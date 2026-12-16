@@ -139,12 +139,18 @@ function jewel(i, k = "") {
     '%"></i>'
   );
 }
-// Preserve the 1536 × 1024 sheet's proportions. Inset each crop by four pixels.
 function horizonPortrait(god){
   const n=god-6;
   return '<i class="art horizon-face plate-horizons" style="--column:'+(n%2)+';--line:'+Math.floor(n/2)+'"></i>';
 }
+const openingCards = [50, 1, 2, 0, 52, 3];
 function miniature(i) {
+  const tile = openingCards.indexOf(i);
+  if (tile >= 0) {
+    const x = tile%2 ? 99 : 1;
+    const y = 0.6 + Math.floor(tile/2)*49.4;
+    return `<i class="art miniature" aria-hidden="true" style="--ratio:2.25"><i class="print opening" style="background-size:204% 306%;background-position:${x}% ${y}%"></i></i>`;
+  }
   if(i>=90)return '<i class="art miniature" aria-hidden="true" style="--ratio:1.5"><i class="print plate-horizons" style="background-size:204% 306%;background-position:'+(i===90?"1%":"99%")+' 50%"></i></i>';
   const volume = Math.floor(i / 30),
     row = Math.floor((i % 30) / 5),
@@ -254,22 +260,17 @@ const btn = (a, t, c = "", tip = "", disabled = false, label = tip, pressed = nu
   ">" +
   commandArt(c) + t +
   "</button>";
-const art = (id, set = "faces", n = 4) =>
-  '<i class="art ' +
-  set +
-  '" style="--sy:' +
-  ((Math.floor(id / n) * 1.525 + 0.2625) / 5.1) * 100 +
-  "%;background-position:" +
-  ((id % n) * 100) / (n - 1) +
-  "% " +
-  (Math.floor(id / n) * 100) / (n - 1) +
-  '%"></i>';
+function art(id, set = "faces", cols = 4, rows = cols) {
+  const row = Math.floor(id / cols);
+  const x = ((id % cols) * 100) / (cols - 1);
+  // The four painted rows of spell icons have uneven heights.
+  const y = set.startsWith("spells") ? [0.7, 32.2, 63.9, 97.4][row] : row * 100 / (rows - 1);
+  return `<i class="art ${set}" style="background-position:${x}% ${y}%"></i>`;
+}
 const likeness = i => art(i%4, "heroes ink"+Math.floor(i/4), 2);
 function allyFace(i){
   if(i<4)return art(companions[i][2]);
-  const [tile,offset]=[[9,.45],[50,.26],[53,.22],[32,.46],[83,.48],[88,.52]][i-4];
-  const w=160,x=(tile%5)*307.2+147.2*offset,y=Math.floor(tile%30/5)*1024/6+5;
-  return '<i class="art companion-face volume'+Math.floor(tile/30)+'" style="background-size:960% 640%;background-position:'+x/13.76+'% '+y/8.64+'%"></i>';
+  return art(i-4, "companion-face", 3, 2);
 }
 const portrait = u => u.type>=26 ? horizonPortrait(u.type-18) : u.mate!=null ? allyFace(u.mate) : u.betrayer?allyFace(R.pact.ally):u.pic === -1 ? likeness(R.h) : u.type === 23 ? likeness(11) : art(u.pic);
 const rule = '<span class="rule"></span>';
@@ -471,9 +472,9 @@ function inventory(tab=0) {
       (R.school?"<p>Школа · "+traditions[R.school][0]+" · "+traditions[R.school][1]+"</p>":"") +
       runRules(R.rank??Number(R.hard),R.oath??0) +
       (R.spec >= 0 ? "<p>" + accent(specs[R.h][R.spec % 3].join(" • ")) + "</p>" : "") +
-      (R.team.length || R.fallen.length ? "<h3>Свита</h3>" : "") +
+      (R.team.length || R.fallen.length ? "<h3>Спутники</h3>" : "") +
       R.team
-        .map((t) => "<p>" + companions[t.i].slice(0, 2).join(" · ") + " · травмы " + t.w + "/3 · доверие "+(t.trust||0)+"/2</p>")
+        .map(t => travelCompanion(t.i)+"<p>"+recruitReasons[t.i]+"</p><p>Травмы "+t.w+"/3 · Доверие "+(t.trust||0)+"/2</p>")
         .join("") +
       (R.fallen.length
         ? "<p>Пали в бою — " + R.fallen.map((i) => companions[i][0]).join(", ") + "</p>"
@@ -491,6 +492,7 @@ function inventory(tab=0) {
       " Колода · " +
       R.deck.length +
       "</h3>" +
+      (lesson?.reward?"<p>"+lesson.reward+" В начале боя вы берёте пять карт. Разыгранные карты уходят в сброс. Когда колода опустеет, сброс вернётся в колоду.</p>":"")+
       deckList(R.deck)) +
       "<p>Код мира · " +
       R.seed +
@@ -498,9 +500,27 @@ function inventory(tab=0) {
     true,
   );
 }
+function battleBrief() {
+  const [title,reason] = {
+    ambush:["Засада","Стража Судьи перекрыла дорогу к первой печати. Победите всех противников, чтобы пройти через заставу."],
+    fight:["Дозор","Путь к печати преграждает вражеский дозор. Победите всех врагов, чтобы продолжить путь."],
+    elite:["Элита","Этот отряд охраняет реликвию. Победите всех врагов, чтобы получить её."],
+    boss:["Печать "+(R.act+1)+" из 3","Защитники печати преграждают путь к Судье. Победите бога и его свиту, чтобы снять печать."],
+    secret:["Переправа","Страж реки преграждает дорогу к тайнику. Победите его и всех его союзников."],
+    final:["Престол","Все три печати сняты. Победите Судью и его свиту, чтобы решить, какой ценой наступит рассвет."]
+  }[B.kind];
+  return {title,reason};
+}
+function battleHeading() {
+  if(B.mission) return btn("mission",missionText()+" ⓘ","mission-link","Задача боя");
+  const title = lesson ? "Учебный бой" : B.kind==="final" ? monsters[18+R.god][0] : battleBrief().title;
+  return btn("brief",(B.linkUsed?"✓ ":"")+title+" ⓘ","mission-link","Цель боя и состав отряда");
+}
 function topBar() {
+  if(lesson)return lessonBar();
   if (["story","won","lost"].includes(screen)) return '<div class="top reading">'+
     btn("menu",ic("menu"),"round","Меню")+'<div class="location">'+heroes[R.h].name+'</div>'+
+    (screen==="story"?'<button class="jump-answers" data-a="answers" hidden>К выбору ↓</button>':"")+
     (R.tale?btn("journal",ic("eye"),"round","Летопись похода"):"")+"</div>";
   return (
     '<div class="top">' +
@@ -510,10 +530,7 @@ function topBar() {
     "</b>" +
     stat("heart", R.hp + " / " + R.max, "Здоровье героя") +
     '<div class="location">' +
-    (R.mode==="battle" && B.mission ? btn("mission",missionText()+" ⓘ","mission-link","Задача боя") :
-     R.mode === "battle" && B.kind === "final"
-      ? monsters[18+R.god][0]
-      : R.mode==="battle" && R.rules>=6 ? btn("link",(B.linkUsed?"✓ ":"✦ ")+classLinks[R.h][0]+" ⓘ","mission-link","Связка класса")
+    (R.mode==="battle" ? battleHeading()
       : '<small>Земля ' + (R.act + 1) + ' из 3</small>' + place()[0]) +
     "</div>" +
     btn("deck", ic("deck") + " " + R.deck.length, "library", "Колода и свита") +
@@ -555,7 +572,7 @@ function slab(p, t) {
 // Preview only occupied hostile targets. An area spell can also be aimed at empty ground.
 let linkReady=false;
 function targetOutcome(p,u){
-  if(lesson || !options[p])return {};
+  if(guidedLesson() || !options[p])return {};
   const extra=R.rules>=6 && !B.linkUsed && (
     (R.h===1 && selection.skill && B.fresh.includes(p)) ||
     (R.h===7 && selection.skill && u) ||
@@ -830,7 +847,7 @@ function combat() {
     '<div class="center"><div class="combathead"><span><b>' + status +
     '</b><small>' + (status === "Ваш ход" || busy ? B.turn : "Ход " + B.turn) + "</small></span>" +
     (lesson?"":btn("speed","×"+enemySpeed(),"turn-speed","Скорость врагов ×"+enemySpeed()+" · Изменить"))+
-    btn("undo", "Отмена", "undo", "Отменить последнее действие", !undo || busy) +
+    btn("undo", "Отмена", "undo", "Отменить последнее действие", (!undo && !(guidedLesson() && (selection.card!=null || selection.skill))) || busy) +
     '<div class="camera-switch" role="group" aria-label="Вид поля">' + ironFrame +
     ["2D", "3D"].map((label, i) => {
       const current = arena.enabled === Boolean(i);
@@ -890,8 +907,8 @@ function combat() {
     B.hand.map(handCard).join("") +
     '</div><div class="finish">' +
     btn("end", busy ? "Ход врага" : "Конец хода", "primary", "Завершить ход (Пробел)", busy) +
-    "<small>" + ic("deck") + " Колода " + B.draw.length +
-    "<span>" + ic("swap") + " Сброс " + B.discard.length + "</span>" +
+    '<small><span class="draw-pile">' + ic("deck") + " Колода " + B.draw.length +
+    '</span><span class="discard-pile">' + ic("swap") + " Сброс " + B.discard.length + "</span>" +
     "</small></div></div>"
   );
 }
@@ -925,11 +942,12 @@ function hint() {
     }[key] || ab[1];
     return '<span>'+detail+" · "+valueIcon("will",ab[2])+'</span>';
   }
+  if(lesson && !guidedLesson())return '<span class="lesson-text">У Гончей '+foes()[0].hp+' ОЗ. Победите её своим способом.</span>';
   if(!lesson && B.kind==="ambush" && B.turn===1 && selection.id===0 && !hero().moved && !hero().used && !hero().cast && !B.played)
-    return "<span>"+roles[R.h][1]+"</span>";
+    return "<span>Победите стражу. "+(R.team.length?"Выберите спутника, чтобы отдать ему приказ.":"Берегите героя.")+"</span>";
   if(!lesson && R.wins<3 && Object.values(options).includes("attack"))
-    return "<span>→ Остаток ОЗ врага после удара. Ноль означает победу над целью.</span>";
-  if(B.mission)return "<span>◆ За задачу +3 ОЗ"+(crownShield()?" и −3 щита богу":"")+" · или победите всех</span>";
+    return "<span>Стрелка показывает, сколько ОЗ останется у врага после удара.</span>";
+  if(B.mission)return "<span>Выполните задачу (+3 ОЗ"+(crownShield()?", −3 к щиту бога":"")+") или победите всех врагов.</span>";
   if(B.marks.length && foes().some(u=>u.boss&&!u.stun))return '<span class="rite-hint">'+rites[R.god][0]+" · "+rites[R.god][1]+"</span>";
   if(!lesson && R.wins<3){
     if(pred?.plans.some(f=>f.loss.length))return "<span>Красным показаны потери. Нажмите портрет врага для прогноза.</span>";
@@ -971,7 +989,7 @@ function inspect(p) {
   );
 }
 function highlight(p,enemyIntent=false) {
-  if(lesson&&!enemyIntent)return lessonHint();
+  if(guidedLesson()&&!enemyIntent)return lessonHint();
   if (busy || screen !== "battle") return;
   let plan = pred.plans.find((f) => f.from === p);
   document
@@ -1049,7 +1067,8 @@ const marks = {
 function routeInfo(){
   const m=R.map;
   showModal("Путь к короне",
-    "<h3>Быстрый марш · "+(marchReady()?"возможен":"упущен")+"</h3><p>Идите к короне по прямой. Если дойдёте за 6 шагов до полного пробуждения, герой получит 5 единиц щита в начале боя. Шагов сделано — "+(m.steps||0)+".</p>"+
+    "<p>На клетке с короной вас ждёт хранитель печати. Победите его и его свиту. Когда снимете все три печати, путь к Судье откроется.</p>"+
+    "<h3>Быстрый марш · "+(marchReady()?"возможен":"упущен")+"</h3><p>Если дойдёте до короны за 6 шагов до полного пробуждения, герой получит 5 единиц щита в начале боя. Шагов сделано — "+(m.steps||0)+".</p>"+
     "<h3>Задачи · щит бога "+crownShield()+"</h3><p>У бога этой земли 6 единиц щита. Каждая выполненная задача в бою снимает 3 единицы. Если просто победить всех врагов, щит останется прежним.</p>"+
     "<h3>Малый отряд · "+(smallParty()?"скидка активна":"скидки нет")+"</h3><p>С одним спутником или без спутников первая карта каждого хода стоит на 1 ману меньше. Призванные существа не влияют на скидку.</p>"+
     "<p>Марш и задания можно совместить. В следующей земле шаги и задачи считаются заново.</p>");
@@ -1076,13 +1095,13 @@ function world() {
     .join("");
   return (
     '<section class="world"><div>' +
-    title("Останки бога • " + place()[1]) +
+    title("Хранитель печати · " + place()[1]) +
     "<h2>" +
     place()[0] +
-    '</h2><div class="board mapboard" style="--column:'+(land()%2)+';--line:'+Math.floor(land()/2)+'">' +
+    '</h2><div class="board mapboard'+(land()===0?' ash':'')+'" style="--column:'+(land()%2)+';--line:'+Math.floor(land()/2)+'">' +
     map +
-    "</div>"+(R.rules>=6 ? btn("route",(marchReady()?"Марш "+(m.steps||0)+"/6":"К короне")+" · Щит бога "+crownShield()+(smallParty()?" · Карта −1":"")+" ⓘ","route-link","Путь к короне и бонусы отряда") :
-    "<p>"+(!m.stepped&&R.act===0?"Найдите спутника "+ic("friend")+" или идите к богу ":"Двигайтесь по соседним клеткам к золотой короне ")+ic("boss")+".</p>")+
+    "</div>"+(lesson ? lessonRoute() : R.rules>=6 ? btn("route","К короне"+(marchReady()?" · Марш "+(m.steps||0)+"/6":"")+" · Щит бога "+crownShield()+" ⓘ","route-link","Путь к короне и бонусы отряда") :
+    "<p>Победите бога на клетке с короной "+ic("boss")+", чтобы снять печать.</p>")+
     "</div><aside class=\""+(m.wake>=75?"hunting":"")+"\">" + panelFrame + "<h3>" +
     ic("eye") +
         " "+phase+" · "+m.wake+"% → "+next+'%</h3><meter value="'+m.wake+'" max="100" low="25" high="75" optimum="0"></meter>'+
@@ -1116,13 +1135,19 @@ function encounter() {
         return [cards[i][0],cardText(i),miniature(i),"Мана "+valueIcon("mana",cards[i][1])+tag];
       });
       skip = "Отдохнуть · " + valueIcon("heart",R.rank>=2?"+2":"+4");
+      if(lesson){
+        desc="Карта пополнит колоду. В следующем бою вы сможете вытянуть её в руку.";
+        if(R.hp===R.max)skip="Пропустить";
+      }
       break;
     case "friend":
-      titleText = "Странники";
-      desc = smallParty() && R.team.length===1 ? "С новым спутником пропадёт скидка в 1 ману на первую карту хода." : "Один из путников готов примкнуть к вашей свите.";
+      titleText = "Кого взять в отряд?";
+      desc = smallParty() && R.team.length===1
+        ? "Со вторым спутником пропадёт скидка на первую карту каждого хода."
+        : "У каждого свои счёты с Судьёй. Выберите одного спутника или пройдите мимо.";
       list = o.map((i) => {
         let [n, r, p, s, k] = companions[i];
-        return [n, skills[k][1], allyFace(i), r + " · " + valueIcon("heart", s[0])];
+        return [n, recruitReasons[i]+" "+skills[k][1], allyFace(i), r + " · " + valueIcon("heart", s[0])];
       });
       skip = "Пройти мимо";
       break;
@@ -1159,6 +1184,7 @@ function encounter() {
     case "relic":
       titleText = "Выберите реликвию";
       desc = "Её сила останется с вами до конца похода.";
+      if(lesson)desc=lesson.reward+" Реликвия действует сама до конца похода.";
       list = o.map(i=>{
         const fits=i>=resonanceStart?R.deck.filter(id=>resonanceFor(id)===i-resonanceStart):[];
         return [...relics[i],relicImage(i),fits.length?"★ В колоде · "+fits.length:""];
@@ -1186,7 +1212,7 @@ function encounter() {
   }
   return (
     '<section class="encounter '+R.mode+'"><div class="offer-intro">' +
-    victoryBanner() + title(label) +
+    victoryBanner() + (lesson && R.mode==="relic" ? btn("deck",ic("deck")+" Проверить колоду","lesson-deck") : title(label)) +
     "<h2>" +
     titleText +
     "</h2><p>" +
@@ -1208,51 +1234,40 @@ function encounter() {
     "</section>"
   );
 }
-// Match by slot, not by illustration: identical copies may be in the hand.
-let removedSlot = null;
 function swapCard(index) {
   const swaps = B.swaps;
   replace(index);
-  if (B.swaps < swaps) removedSlot = index;
+  if (B.swaps < swaps) cardMotion.take(index);
 }
-function handMotion() {
-  const removed = removedSlot;
-  removedSlot = null;
-  if (preferences.reduce || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const previous = root.querySelectorAll(".hand .card");
-  if (!previous.length || (removed == null && previous.length === B.hand.length)) return;
-  const before = Array.from(previous, el => el.getBoundingClientRect());
-  if (removed != null) before.splice(removed, 1);
-  return () => {
-    const next = root.querySelectorAll(".hand .card");
-    const after = Array.from(next, el => el.getBoundingClientRect());
-    next.forEach((el, i) => {
-      const from = before[i], to = after[i];
-      const start = from
-        ? { translate: (from.left - to.left) + "px " + (from.top - to.top) + "px", scale: String(from.width / to.width) }
-        : { translate: "0 16px", opacity: 0 };
-      el.animate([start, { translate: "0 0", scale: "1", opacity: 1 }],
-        { duration: 245, easing: "cubic-bezier(.22,.74,.28,1)" });
-    });
-  };
+function updateStoryJump() {
+  const jump = root.querySelector(".jump-answers");
+  if (!jump) return;
+  const answers = root.querySelector(".verse .answers");
+  jump.hidden = answers.getBoundingClientRect().bottom + scrollY <= innerHeight;
+  jump.textContent = answers.childElementCount > 1 ? "К выбору ↓" : "К концу ↓";
 }
+const storySize = new ResizeObserver(updateStoryJump);
+window.addEventListener("resize", updateStoryJump);
 function render() {
+  storySize.disconnect();
   document.body.classList.toggle("playing", screen !== "home");
   if (screen === "home") {
+    cardMotion.clear();
     home();
     arena.refresh();
     return;
   }
   const oldScreen=screen;
+  if(lesson && !busy)prepareLessonScreen();
   const page = !busy && nextPage();
   if (page?.id==="dawn" && arena.enabled) arena.warmUp();
   screen = page ? "story" : R.mode;
   if (screen === "battle" && !byId(selection.id)?.hp) selection = { id: 0 };
   if (!busy) persist();
-  if (screen !== "battle") removedSlot = null;
-  const animateHand = screen === "battle" && handMotion();
+  const animateCards = cardMotion.beforeRender();
   const focusKey = root.querySelector("button:focus-visible")?.dataset.a;
   root.innerHTML = topBar() + (page ? storyView(page) : screen === "battle" ? combat() : screen === "map" ? world() : encounter());
+  if (page) storySize.observe(root.querySelector(".story article"));
   arena.refresh();
   if (oldScreen!==screen || page) window.scrollTo(0,0);
   if(oldScreen!==screen){
@@ -1262,9 +1277,9 @@ function render() {
     if(screen==="map"||screen==="story")noise(210,480,1.45,.57,.28);
   }
   if (focusKey) root.querySelector('[data-a="' + focusKey + '"]')?.focus({ preventScroll: true });
+  animateCards?.();
+  if(lesson)lessonHint();
   if (screen === "battle") {
-    animateHand?.();
-    lessonHint();
     let counts = {};
     for (let f of arena.enabled && !matchMedia("(prefers-reduced-motion: reduce)").matches ? [] : effects) {
       let el = document.createElement("em");
@@ -1322,10 +1337,18 @@ function handle(a, confirmed=false) {
   if(cmd==="retrywrite"){dialog.close();lastCommit="";saveNative();return;}
   if(advanceLesson(a))return;
   if(cmd==="route")return routeInfo();
-  if(cmd==="link")return showModal("Связка класса",linkInfo()+"<p>Знак ✦ на клетке отмечает действие, которое завершит связку. Для удара используйте обычную атаку бойца.</p>");
+  if(cmd==="brief" && R.mode==="battle"){
+    const {title,reason}=battleBrief();
+    return showModal(title,"<p>"+reason+"</p><h3>Противники</h3><p>"+foes().map(u=>u.name).join(" · ")+"</p>"+
+      (R.team.length?"<h3>Ваши спутники</h3>"+R.team.map(t=>travelCompanion(t.i)).join("")+
+        (B.kind==="ambush"?"<p>"+firstMeetings[R.h]+"</p>":"")+
+        "<p>Нажмите на спутника на поле, чтобы отдать ему приказ. За ход каждый боец может переместиться и атаковать. Воля общая для всего отряда.</p>":"")+
+      (R.rules>=6 ? linkInfo()+"<p>Знак ✦ на клетке отмечает действие, которое завершит связку.</p>":"")+
+      "<h3>"+place()[0]+"</h3><p>"+place()[2]+"</p>");
+  }
   if(cmd==="mission" && B?.mission){
     const [name,desc]=missions[B.mission.kind];
-    return showModal(name,"<p>"+desc+"</p><p>"+missionText()+". Выполните задачу для дополнительного лечения на 3 ОЗ или победите всех врагов.</p>"+(crownShield()?"<p>За задачу щит бога снизится с "+crownShield()+" до "+(crownShield()-3)+".</p>":"")+(R.rules>=6?linkInfo():"")+"<h3>"+place()[0]+"</h3><p>"+place()[2]+"</p>");
+    return showModal(name,"<p>"+desc+"</p><p>Чтобы победить, выполните задачу или одолейте всех врагов. За выполнение задачи герой дополнительно восстановит 3 ОЗ.</p>"+(crownShield()?"<p>Щит бога ослабнет на 3 единицы.</p>":"")+(R.rules>=6?linkInfo():"")+"<h3>"+place()[0]+"</h3><p>"+place()[2]+"</p>");
   }
   if(cmd==="hall")return libraryMenu();
   if(cmd==="honors")return honors();
@@ -1399,6 +1422,12 @@ function handle(a, confirmed=false) {
   if (cmd==="log" && B) return battleLog();
   if (cmd === "settings") return settings();
   if (cmd === "pref") return switchOption(i);
+  if (cmd==="answers") {
+    const answers=root.querySelector(".verse .answers");
+    answers?.scrollIntoView({block:"end",behavior:preferences.reduce || matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+    answers?.querySelector("button")?.focus({preventScroll:true});
+    return;
+  }
   if(cmd==="upward"){dialog.querySelector(".folio").scrollTop=0;return;}
   if(cmd==="further"){
     const f=dialog.querySelector(".folio");
@@ -1435,7 +1464,7 @@ function handle(a, confirmed=false) {
   if (cmd === "page") { chosen = i*4; return home(); }
   if (cmd === "read" && screen === "story") {
     const id=nextPage()?.id;
-    readPage(i);
+    cardMotion.choose(a,()=>readPage(i));
     if (["coda","loss","promise"].includes(id)) pulse();
     ding(id==="loss"?116:id==="coda"?510:238,.24);
     return render();
@@ -1510,7 +1539,7 @@ function handle(a, confirmed=false) {
   if (cmd === "pick" || cmd === "skip") {
     if(screen==="prune" && cmd==="pick" && !confirmed)
       return showModal("Забыть карту?",'<p>Из колоды исчезнет одна копия «'+cards[R.deck[i]][0]+'».</p>'+row([btn("close","Назад","secondary"),primary("forget-"+i,"Забыть")]));
-    choice(cmd === "skip" ? -1 : i);
+    cardMotion.choose(a,()=>choice(cmd === "skip" ? -1 : i));
     selection = { id: 0 };
   }
   if (screen === "battle") {
@@ -1523,12 +1552,13 @@ function handle(a, confirmed=false) {
     }
     if (cmd === "details") return dossier(byId(s.id));
     if (cmd === "undo" && undo) {
+      cardMotion.undoPlay();
       effects=[];
       feedback="Действие отменено";
       R = undo;
       B = R.b;
       undo = null;
-      selection = { id: s.id };
+      selection = guidedLesson() ? s : { id: s.id };
     }
     if (cmd === "reset") selection = { id: s.id };
     if (cmd === "replace") {
@@ -1566,16 +1596,15 @@ function handle(a, confirmed=false) {
           (plan?.loss.length ? accent(plan.loss.join(" · ")) : "Отряд не потеряет здоровье") +
           "</span>";
       }
-      if(lesson)lessonHint();
+      if(guidedLesson())lessonHint();
       return;
     }
     if (cmd === "cell") {
       let t = at(i);
       if (options[i]) {
-        if (!lesson && preferences.preview && !confirmed) return confirmTarget(i);
+        if (!guidedLesson() && preferences.preview && !confirmed) return confirmTarget(i);
         let k = options[i];
         arena.beginAction(s.card != null ? 0 : s.id, k, i, s.card != null ? B.hand[s.card] : null);
-        if (s.card != null) removedSlot = s.card;
         const mana=B.mana;
         foleyAction(k,B.hand[s.card]);
         act(s, i);
@@ -1583,6 +1612,7 @@ function handle(a, confirmed=false) {
         if(k==="walk" && B.mana>mana)feedback="Источник · +"+(B.mana-mana)+" маны";
         if(B.link)feedback="✦ "+B.link;
         const duration = arena.finishAction();
+        if (s.card != null) cardMotion.take(s.card,i);
         if (duration && R.mode !== "battle") {
           busy = true;
           persist();
@@ -1607,7 +1637,7 @@ function handle(a, confirmed=false) {
     }
   }
   render();
-  if(feedback && !lesson && screen==="battle") {
+  if(feedback && !guidedLesson() && screen==="battle") {
     const line=$("#hint");
     line.textContent=feedback;
     setTimeout(()=>{if(line.isConnected && line.textContent===feedback)line.innerHTML=hint()},1600);
@@ -1619,7 +1649,7 @@ document.addEventListener("click", (e) => {
 });
 root.addEventListener("contextmenu", (e) => {
   e.preventDefault();
-  if (lesson || screen !== "battle" || busy || e.pointerType === "touch" || e.sourceCapabilities?.firesTouchEvents || e.button !== 2) return;
+  if (guidedLesson() || screen !== "battle" || busy || e.pointerType === "touch" || e.sourceCapabilities?.firesTouchEvents || e.button !== 2) return;
   let b = e.target.closest('[data-a^="card-"]');
   if (b) {
     swapCard(+b.dataset.a.split("-")[1]);
@@ -1632,13 +1662,13 @@ root.addEventListener("pointerover", (e) => {
   let b = e.target.closest("button");
   if (!b || b.contains(e.relatedTarget)) return;
   let [k, v] = b.dataset.a.split("-");
-  if (lesson || e.pointerType === "touch") return;
+  if (guidedLesson() || e.pointerType === "touch") return;
   if (k === "cell" || k === "intent") highlight(k === "intent" ? byId(+v).p : +v,k==="intent");
 });
 root.addEventListener("pointerout", (e) => {
   let b = e.target.closest("button");
   if (
-    e.pointerType !== "touch" &&
+    !guidedLesson() && e.pointerType !== "touch" &&
     screen === "battle" &&
     b &&
     !b.contains(e.relatedTarget) &&
@@ -1650,6 +1680,10 @@ document.addEventListener("keydown", (e) => {
   if (e.code === "Space" && e.target.closest?.("button")) return;
   if (dialog.open || enlarged?.open || busy || e.repeat || e.altKey || e.ctrlKey) return;
   let cmd;
+  if(lesson && e.key==="Escape"){
+    e.preventDefault();
+    return selection.card!=null || selection.skill || selection.swap ? handle("reset") : pauseLesson();
+  }
   if (screen === "battle")
     cmd =
       { Space: "end", Escape: "reset", KeyQ: "skill", KeyZ: "undo" }[e.code] ||

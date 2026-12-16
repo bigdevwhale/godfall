@@ -168,7 +168,7 @@ const arena = (() => {
     layer.height = Math.round(box[3] * scale);
     const g = layer.getContext("2d");
     g.imageSmoothingQuality = "high";
-    if (name.startsWith("actors-")) g.filter = "brightness(1.34) saturate(1.35) contrast(1.13)";
+    if (name.startsWith("actors-")) g.filter = "brightness(1.12) saturate(1.08)";
     g.drawImage(sheets[name], ...box, 0, 0, layer.width, layer.height);
     sprites.set(key, layer);
     return layer;
@@ -874,8 +874,11 @@ const arena = (() => {
     } catch {}
   }
   return {
+    get contactDelay() {
+      return anim && !reduced.matches ? Math.max(0, anim.contact/anim.rate + anim.start - performance.now()) : 0;
+    },
     get impactDelay() {
-      return !enabled && anim && !reduced.matches ? Math.max(0, anim.contact/anim.rate + anim.start - performance.now()) : 0;
+      return enabled ? 0 : this.contactDelay;
     },
     get enabled() {
       return enabled;

@@ -286,10 +286,10 @@ function summon(i, p) {
 }
 // Missions are an alternate victory condition. Rout remains possible on blocked maps.
 const missions = {
-  rescue:["Освобождение","Доведите героя до клетки пленника. Призыв и спутники не могут открыть замок."],
-  seal:["Срыв ритуала","Займите обе печати бойцами отряда. Можно по очереди, даже в разные ходы."],
-  shrine:["Стражи алтаря","Удерживайте алтарь два конца раунда. Подойдёт любой союзник. Раунды можно пропускать."],
-  hold:["Последний рубеж","Продержитесь три раунда. На втором и третьем ходу враг получит подкрепление."]
+  rescue:["Освобождение","Стража держит в плену путника. Встаньте героем на его клетку. Только герой может открыть замок."],
+  seal:["Срыв ритуала","Враги проводят ритуал. Чтобы сорвать его, займите обе печати. Можно по очереди, в разные ходы."],
+  shrine:["Стражи алтаря","Защитите алтарь от врагов. В конце двух раундов на нём должен стоять боец вашего отряда. Раунды могут идти не подряд."],
+  hold:["Последний рубеж","Удерживайте проход три раунда. Во втором и третьем раундах к врагу подойдёт подкрепление."]
 };
 function setupMission(){
   R.encounters=(R.encounters||0)+1;
@@ -303,7 +303,7 @@ function setupMission(){
 }
 function missionText(){
   const {kind,progress}=B.mission;
-  return {rescue:"Героем к пленнику",seal:"Займите печати · "+progress+"/2",
+  return {rescue:"Спасите пленника",seal:"Займите печати · "+progress+"/2",
     shrine:"Держите алтарь · "+progress+"/2",hold:"Выживите · "+progress+"/3"}[kind];
 }
 function missionComplete(roundEnded){
@@ -452,10 +452,10 @@ function fight(kind) {
   if (R.tale?.boon === 0) a.shield += 3;
   a.shield += has(33)*5 + (R.school===1 ? 4 : 0);
   if(R.rules>=4 && (kind==="fight" || kind==="elite"))setupMission();
-  note(kind === "final" ? "У престола · "+monsters[R.god+18][0] : "Бой начался.");
+  note(kind === "final" ? "У престола · "+monsters[R.god+18][0] : kind==="ambush" ? "Стража Судьи перекрыла дорогу. Победите всех противников." : "Бой начался.");
   if(kind==="boss" && marchReady() && R.map.p===25){
     a.shield+=5;
-    note("Быстрый марш · +5 щита герою");
+    note("Быстрый марш · +5 к щиту героя");
   }
   if(kind!=="ambush" && smallParty())note("Малый отряд · первая карта хода дешевле на 1");
   if(B.mission) note(missionText()+" · награда +3 ОЗ");

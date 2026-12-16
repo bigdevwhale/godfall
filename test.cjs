@@ -134,6 +134,29 @@ function tests() {
   let stats = [];
   assert.equal(heroes.length,11);
   assert.equal(confessions.length, heroes.length);
+  assert.equal(firstMeetings.length, heroes.length);
+  assert.equal(recruitReasons.length, companions.length);
+  const ambushLayouts = new Set();
+  for (const h of seq(heroes.length)) {
+    // One world for each ambush layout, including the rarer mixed packs.
+    for (const seed of [1,17,3,9,30,26,2,13,4,0]) {
+      start(h,seed);
+      beginStory();
+      readPage(0);
+      const before = JSON.stringify(R);
+      const page = nextPage();
+      assert.equal(page.id,"dawn");
+      assert(page.label.includes(place()[0]));
+      assert(page.text.includes(companions[R.team[0].i][0]));
+      for (const u of foes()) assert(page.text.includes(u.name.toLowerCase()));
+      assert.equal(JSON.stringify(R),before);
+      readPage(0);
+      assert.equal(R.tale.history[1].text,page.text);
+      assert(!nextPage());
+      ambushLayouts.add(B.opening);
+    }
+  }
+  assert.equal(ambushLayouts.size,openings.length);
   for (const boon of [0,1]) {
     start(0,20);
     beginStory();

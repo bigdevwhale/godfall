@@ -14,6 +14,7 @@ with sync_playwright() as pw:
     def tap(key):
         page.locator('[data-a="'+key+'"]:visible').last.tap(timeout=3000)
     page.goto(url)
+    page.wait_for_selector(".welcome-actions [data-a=lesson]:visible")
     for w,h in [(411,890),(320,640),(640,320),(823,392)]:
         page.set_viewport_size(dict(width=w,height=h))
         assert ev("""dialog.open && [...dialog.querySelectorAll('.welcome-actions button')].every(b=>{
@@ -23,6 +24,9 @@ with sync_playwright() as pw:
     tap("lesson")
     assert ev("lesson.step===0 && !dialog.open")
     tap("quitlesson")
+    assert ev("dialog.open && lesson.step===0")
+    tap("leavelesson")
+    assert ev("!lesson && screen==='home'")
     page.reload()
     assert ev("preferences.welcomed && !dialog.open && !save")
     ev("muted=true;launch(21);R.relics=[41];B.hand=[52];byId(2).root=true;render()")

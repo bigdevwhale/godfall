@@ -144,7 +144,7 @@ class MainActivity : ComponentActivity() {
         web = WebView(this)
         frame.addView(web, -1, -1)
         WebView.setWebContentsDebuggingEnabled((applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0)
-        web.setBackgroundColor(0xff101015.toInt())
+        web.setBackgroundColor(getColor(R.color.ink))
         web.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
