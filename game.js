@@ -51,7 +51,7 @@ function starterDeck(h,mastered=false,rules=6) {
   return deck;
 }
 function start(h, seed = Date.now() >>> 0, hard = false, oath = 0, setup = {}) {
-  const rules=setup.rules??6, mastered=!!setup.mastered && !setup.daily && rules>=5;
+  const rules=setup.rules??7, mastered=!!setup.mastered && !setup.daily && rules>=5;
   R = {
     seed, rules, mastered, school:setup.daily ? 0 : setup.school || 0, rank:setup.rank ?? Number(hard), memory:setup.daily?0:setup.memory||0, daily:setup.daily||"",
     rng: seed,

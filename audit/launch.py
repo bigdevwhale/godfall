@@ -9,6 +9,7 @@ with sync_playwright() as pw:
     browser = pw.chromium.launch()
     errors = []
     page = browser.new_page(viewport=dict(width=392,height=823), is_mobile=True, has_touch=True)
+    page.add_init_script("localStorage.setItem('godfall-prologue','seen')")
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(url,wait_until="commit")
     ev = page.evaluate

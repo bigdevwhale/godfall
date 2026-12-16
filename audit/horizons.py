@@ -8,6 +8,7 @@ with sync_playwright() as pw:
     b=pw.chromium.launch()
     errors=[]
     p=b.new_page(viewport=dict(width=390,height=844),is_mobile=True,has_touch=True,reduced_motion="reduce")
+    p.add_init_script("localStorage.setItem('godfall-prologue','seen')")
     p.on("pageerror",lambda e: errors.append(str(e)))
     p.goto(url)
     p.locator('.welcome-actions [data-a="close"]').tap()

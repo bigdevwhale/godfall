@@ -6,6 +6,17 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [0.8.0] - 2026-12-16
+
+- **World opening.** On first launch four painted slides tell how the gods fell, why the sun went out, what the Judge does with the Book of the Living and why the road leads through three seals. Replay it from «Настройки → Пролог».
+- **One case against the Judge.** The mystery after the ambush is now framed as evidence against the Judge: it opens after the gate, gains a clue on the map and closes at the third seal. The ambush page explains the premise in plain words and keeps its painting on phones.
+- **More story with art.** Entering the second and third land shows a page about that land and its fallen god. Each fallen god speaks before the fight for its seal. Rewards after ordinary fights cycle through five paintings instead of repeating one.
+- **Matching art.** New paintings for all 12 cases and their clues. Events show the panel closest to their text.
+- **New app icon.** The hero's helm before the black sun.
+- New story pages apply to new runs; saved runs keep their pages.
+
+<!-- tg skip -->
+
 ## [0.7.0] - 2026-12-16
 
 - **New tutorial.** The lesson has four stages: battle basics, cards and skills, tactics, rewards and the map. Tap the hint under the board or the stage name for an explanation; the pause menu replays the free part of the fight. The training run never touches the main save.

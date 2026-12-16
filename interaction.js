@@ -31,7 +31,7 @@ function settings() {
     btn("pref-"+i,"<span>"+k+"</span><b>"+v+" ›</b>","option",k+" · "+v+" · изменить")+
     (i===0?'<small>Золотая стрелка на враге показывает остаток ОЗ после удара. Включите подтверждение для подробного прогноза.</small>':"")).join("")+"</div>"+
     (window.Chronicle?"":btn("full","На весь экран","secondary"))+
-    '<div class="guide">'+(screen==="home"?btn("lesson","Обучение")+btn("transfer","Сохранения"):"")+btn("licence","Об игре · 0.6.0")+'</div>',true);
+    '<div class="guide">'+(screen==="home"?btn("lesson","Обучение")+btn("transfer","Сохранения"):"")+btn("prologue-0","Пролог")+btn("licence","Об игре · 0.8.0")+'</div>',true);
   dialog.querySelector(".folio").scrollTop=before;
 }
 function switchOption(i) {
@@ -107,15 +107,50 @@ function finishLaunch(){
     timer=setTimeout(dismiss,Math.max(0,950-(performance.now()-started)));
   },()=>dismiss());
 }
-function openHome(){
-  memory=validMemory();
-  render();
-  finishLaunch();
+function welcome(){
   if(preferences.welcomed || save || library.runs.length || library.cycle.length || unlocked.length)return;
   preferences.welcomed=true;
   saveOptions();
   showModal("Засада у ворот",lessonWelcome(),false,
     '<div class="welcome-actions">'+primary("lesson","Пройти обучение")+btn("close","К выбору героя","secondary")+'</div>');
+}
+// The world opening plays once, before the welcome. It can be replayed from the settings.
+const prologueKey="godfall-prologue";
+let prologue=null, prologueDone=null;
+function showPrologue(i=0,then=null){
+  if(!worldPrologue[i])return;
+  if(then)prologueDone=then;
+  if(!prologue){
+    prologue=document.createElement("dialog");
+    prologue.className="prologue";
+    prologue.addEventListener("close",()=>{
+      try{localStorage.setItem(prologueKey,"seen");}catch{}
+      const next=prologueDone;
+      prologueDone=null;
+      next?.();
+    });
+  }
+  const [title,text]=worldPrologue[i], last=i===worldPrologue.length-1;
+  prologue.setAttribute("aria-label",title);
+  prologue.innerHTML='<div class="prologue-art slide-'+i+'" role="img" aria-label="'+title+'"></div>'+
+    '<div class="prologue-text"><div class="prologue-dots" aria-label="'+(i+1)+' из '+worldPrologue.length+'">'+
+    worldPrologue.map((_,n)=>'<i'+(n===i?' class="on"':'')+'></i>').join("")+'</div>'+
+    '<h2>'+title+'</h2>'+paragraphs(text)+'<div class="row">'+
+    (last?primary("prologue-end",screen==="home"?"К выбору героя":"Закрыть"):
+      primary("prologue-"+(i+1),"Дальше")+btn("prologue-end","Пропустить","secondary"))+'</div></div>';
+  if(!prologue.isConnected)document.body.append(prologue);
+  if(!prologue.open)prologue.showModal();
+  prologue.querySelector(".primary")?.focus({preventScroll:true});
+}
+function prologueSeen(){
+  try{return localStorage.getItem(prologueKey)==="seen";}catch{return true;}
+}
+function openHome(){
+  memory=validMemory();
+  render();
+  finishLaunch();
+  if(!prologueSeen())return showPrologue(0,welcome);
+  welcome();
 }
 function boot() {
   loadLibrary();
@@ -220,7 +255,7 @@ function archiveEnding() {
   ]};
   commitLibrary();
 }
-const artNames = ["world","road","road2","trace","trace2","lands","realms","horizons"];
+const artNames = ["world","road","road2","trace","trace2","lands","realms","horizons","case","case2","clue","clue2"];
 function painting([sheet,index],label) {
   const x=index%2, y=Math.floor(index/2);
   return '<span class="painting plate-'+sheet+'" style="--column:'+x+';--line:'+y+'" role="img" aria-label="'+label+'"></span>';

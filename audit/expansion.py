@@ -7,6 +7,7 @@ with sync_playwright() as pw:
  b=pw.chromium.launch()
  errors=[]
  p=b.new_page(viewport=dict(width=392,height=823),is_mobile=True,has_touch=True,reduced_motion="reduce")
+ p.add_init_script("localStorage.setItem('godfall-prologue','seen')")
  p.on("pageerror",lambda e: errors.append(str(e)))
  p.goto((base.parent/'index.html').as_uri())
  ev=p.evaluate
@@ -156,7 +157,7 @@ with sync_playwright() as pw:
        resolveRite(foes().find(u=>u.boss));win();pages();
        check(R.team.some(t=>t.i===R.pact.ally),"companion");
      }
-     fight("boss");win();pages();choice(0);if(!act){choice(2);pages();}
+     fight("boss");pages();win();pages();choice(0);if(!act)choice(2);pages();
    }
    check(B.kind==="final","final");
    win();pages();verify();

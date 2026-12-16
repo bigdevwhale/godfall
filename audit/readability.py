@@ -37,6 +37,7 @@ with sync_playwright() as pw:
     for w, h in [(320,640), (640,320), (392,823), (823,392), (1366,768)]:
         page = browser.new_page(viewport=dict(width=w, height=h), has_touch=True,
                                 is_mobile=w < 1000, reduced_motion="reduce")
+        page.add_init_script("localStorage.setItem('godfall-prologue','seen')")
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto((base.parent / "index.html").as_uri())
         ev = page.evaluate

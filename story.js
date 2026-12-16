@@ -238,17 +238,53 @@ const recruitReasons = [
   "Надеется вспомнить дорогу домой.",
   "Хочет выяснить, кто читает сожжённые книги в его снах."
 ];
+// The opening shown once before the first hero is chosen. Each slide has its own painting in style.css.
+const worldPrologue = [
+  ["Падение богов","Сто лет назад боги упали с неба. Вместе с ними погасло солнце."],
+  ["Мир без солнца","Земли остыли. Тела павших богов лежат среди холмов. В них до сих пор теплится сила, и она сводит с ума всё живое вокруг."],
+  ["Судья","Свет вернул Судья. Каждую ночь он вычёркивает из Книги живых одно имя. Человек умирает, и наступает утро.|Люди смирились. Одна жизнь за один день."],
+  ["Три печати","Престол Судьи закрыт тремя печатями. Их стерегут павшие боги в трёх землях.|Каждого героя к Судье ведёт своё дело. Выберите, чьё вы доведёте до конца."]
+];
+// Shown on entering the second and third land. Indexed like lands.
+const landArrivals = [
+  "Здесь шла последняя война богов. Пепел до сих пор тёплый, а на могилах солдаты дерутся злее живых. Печать хранит Аркант, бог войны. Он так и не узнал, что война кончилась.",
+  "Велория, богиня весны, упала в собственный сад. Её корни проросли сквозь дома, и шипы растут быстрее, чем их успевают рубить. Печать спрятана в её сердце.",
+  "Мортис, бог смерти, лежит под сводом из собственных рёбер. С тех пор как мёртвые перестали уходить, они встают из могил на третий день. Печать замурована в его соборе.",
+  "Солар закрыл солнце ладонью, и ладонь окаменела. Он упал в пустыню. Песок здесь хранит свет, которого больше нет над головой. Печать лежит под его золотым лицом.",
+  "В горах звонят колокола без звонарей. Это голос Гласа, бога молитв. Он больше никого не слышит, а у его алтарей копится сила. Печать висит в его колокольне.",
+  "Инея, богиня зимы, заморозила озеро, чтобы удержать в нём последнее отражение солнца. Кто задержится на льду, замерзает. Печать вмёрзла в её дворец."
+];
+// A fallen god speaks before the fight for its seal. Indexed by R.god.
+const godHeralds = {
+  0:["Аркант","Аркант поднимается из пепла. Доспех врос в тело бога, меч так и не остыл. «Кто командует? Я приму вашу капитуляцию». Он всё ещё ведёт войну, которая кончилась сто лет назад."],
+  1:["Велория","Из бутона величиной с дом выходит Велория и протягивает нам руки, полные шипов. «Останьтесь. Здесь никто не умирает. Здесь все растут»."],
+  2:["Мортис","Под сводом из рёбер сидит Мортис. Его голос звучит прямо в голове. «Я уводил мёртвых сто тысяч лет. Судья отнял у меня эту работу. Может быть, вы вернёте мне хоть кого-нибудь»."],
+  3:["Солар","Солар поднимается из песка, прижимая к груди каменную ладонь. «Не смотрите. Под ней последний луч. Если я разожму пальцы, он погаснет навсегда»."],
+  4:["Пожиратель","Пробуждение дошло до конца. Из-под земли поднимается Пожиратель — всё, что осталось от павших богов. Он голоден и не помнит ни одного имени."],
+  8:["Глас","Колокол на плечах Гласа раскачивается сам. Бог больше не слышит молитв, только собственный звон, и на любое слово отвечает ударом."],
+  9:["Инея","Инея смотрит на нас из ледяного зеркала. В нём ещё отражается солнце, последнее в мире. «Не подходите. Вы растопите его своим дыханием»."]
+};
+const landArt = l => l < 4 ? ["lands", l] : ["horizons", l - 4];
+const godArt = g => g >= 8 ? ["horizons", g - 6] : ["realms", g];
+const sealNames = ["Первая","Вторая","Третья"];
 function ambushPage() {
   const foesOnRoad = foes().map(u => u.name.toLowerCase());
   const last = foesOnRoad.pop();
   const enemies = foesOnRoad.length ? foesOnRoad.join(", ") + " и " + last : last;
   const text = [
-    "С падением богов погасло солнце. Каждую ночь Судья вычёркивает имя из Книги живых. Человек умирает, и наступает утро.",
-    "Я могу спасти следующую жертву. Путь к Судье закрывают три печати. В каждой земле одну из них хранит павший бог.",
+    "Каждую ночь Судья вычёркивает одно имя из Книги живых, и за эту жизнь мир получает утро. Путь к его престолу закрывают три печати. Первую стережёт "+place()[1]+".",
     firstMeetings[R.h],
-    "Заставу держат " + enemies + ". Судья приказал им никого не пускать к первой печати."
+    "Судья уже знает о нас. Заставу держат " + enemies + ". Им приказано никого не пускать к первой печати."
   ].join("|");
-  return {id:"dawn", label:"Первая земля · "+place()[0], title:"Приказ Судьи", text, buttons:["Прорваться с боем"]};
+  return {id:"dawn", label:"Первая земля · "+place()[0], title:"Застава Судьи", text, buttons:["Прорваться с боем"]};
+}
+// The mystery is one case against the Judge. It opens after the ambush, gains a clue and closes at the third seal.
+function casePage(name,who,trade,hook,route) {
+  return {id:"case", label:"Дело против Судьи · "+place()[0], title:name,
+    text:(R.last==="ambush"?"Мы прорвались через заставу.|":"")+
+      who+" "+trade+". «Хочешь спросить с Судьи — собери дело о его сделках. Начни с этой»."+
+      "|"+hook,
+    buttons:[route[0]+" · +3 к щиту в начале боя",route[1]+" · +1 к мане в первом раунде"]};
 }
 function nextPage() {
   const t = R.tale;
@@ -258,16 +294,23 @@ function nextPage() {
   const [name,pic,hook,route,clue,secret,coda] = mysteries[t.caseId];
   const [who,trade,last] = witnesses[t.witness];
   const seen = id => t.history.some(p => p.id === id);
+  const seenPart = id => t.history.some(p => p.id.startsWith(id));
   const scene = (id,label,title,text,buttons=["Дальше"]) => ({id,label,title,text,buttons});
   // Start in the hero's own voice, even on a repeat playthrough.
   if (!seen("origin")) return scene("origin","Пролог · "+heroes[R.h].name,chapter,prologue+"|"+goal,["Дальше"]);
   if (!seen("dawn") && R.mode==="battle" && B.kind==="ambush") return ambushPage();
   if (R.mode === "lost" && !seen("loss")) return scene("loss","Поражение · "+(B.kind === "final" ? "Престол" : place()[0]),lossTitle,
     loss+(t.boon != null ? "|"+who+" уносит за пазухой последнюю страницу дела «"+name+"». На полях ещё можно разобрать мой выбор. «"+route[t.boon]+"»." : ""),["Итоги похода"]);
-  if (R.mode === "reward" && !seen("case")) return scene("case",place()[0],name,
+  if (R.mode === "reward" && !seen("case")) return R.rules>=7 ? casePage(name,who,trade,hook,route) : scene("case",place()[0],name,
     (R.last==="ambush"?"Мы прорвались через заставу. За воротами нас окликают.|":"")+
     who+" "+trade+". «Эта дорога ведёт к первой печати. Здесь даже время подчиняется Судье».|"+hook,
     [route[0]+" · +3 к щиту в начале боя",route[1]+" · +1 к мане в первом раунде"]);
+  if (R.rules>=7 && R.mode==="map" && R.act>0 && !seenPart("land-"+R.act+"-"))
+    return scene("land-"+R.act+"-"+land(),sealNames[R.act]+" печать · "+place()[1],place()[0],landArrivals[land()]+"|До престола осталось "+(3-R.act)+(R.act===1?" печати.":" печать."),["В путь"]);
+  if (R.rules>=7 && R.mode==="battle" && B.kind==="boss" && godHeralds[R.god] && !seenPart("herald-"+R.act+"-")) {
+    const [god,text]=godHeralds[R.god];
+    return scene("herald-"+R.act+"-"+R.god,sealNames[R.act]+" печать · "+place()[0],god,text,["К бою"]);
+  }
   if(R.rules>=4 && R.mode==="map" && R.act===1 && !seen("crossroads")){
     const [title,text,left,a,right,b]=crossroads[R.h];
     return scene("crossroads","Вторая земля · "+heroes[R.h].name,title,text,
@@ -286,7 +329,7 @@ function nextPage() {
   }
   if (R.mode === "map" && !seen("clue") && t.trail.length >= 2) {
     const via = R.team.length>1 ? companions[R.team.at(-1).i][0]+" приносит свёрток с печатью дворца." : t.trail.includes("camp") ? "Угли костра проявляют на бумаге тайные знаки." : "На обороте свёртка остался след тяжёлого сапога.";
-    return scene("clue",place()[0],name,via+"|"+clue[t.boon],["Забрать «"+cards[pic][0]+"» · +10% пробуждения","Запомнить дорогу · −8% пробуждения"]);
+    return scene("clue",(R.rules>=7?"Дело против Судьи · ":"")+place()[0],name,via+"|"+clue[t.boon]+(R.rules>=7?"|Улика подшита к делу. Судье придётся ответить и за моё.":""),["Забрать «"+cards[pic][0]+"» · +10% пробуждения","Запомнить дорогу · −8% пробуждения"]);
   }
   if (R.mode === "won" && !seen("coda")) {
     if (!seen("verdict")) return scene("verdict","Победа · Судья повержен",t.vow ? "Свободный рассвет" : "Хранитель книги",
@@ -298,6 +341,10 @@ function nextPage() {
 // [sheet, panel] is computed for old journal entries too. No asset paths in saves.
 function pageArt(id, h, t) {
   const variant = t.caseId >= 6 ? "2" : "";
+  // New pages carry their land or god in the id: land-<act>-<land>, herald-<act>-<god>.
+  const [kind,,subject] = id.split("-");
+  if (kind === "land") return +subject === 2 ? ["road2",5] : landArt(+subject);
+  if (kind === "herald") return godArt(+subject);
   switch (id) {
     case "crossroads":return [h,2];
     case "pledge":return ["road",t.caseId%6];
@@ -307,8 +354,8 @@ function pageArt(id, h, t) {
     case "relicriver":return ["lands",5];
     case "otherbank":return [h,t.promise?4:5];
     case "dawn": return ["world",0];
-    case "case": return ["road"+variant, t.caseId%6];
-    case "clue": return ["trace"+variant, t.caseId%6];
+    case "case": return ["case"+variant, t.caseId%6];
+    case "clue": return ["clue"+variant, t.caseId%6];
     case "promise": return [h,1];
     case "echo": return [h,2];
     case "trial": return t.judge>=10?["horizons",t.judge-6]:["world",1];
@@ -318,22 +365,23 @@ function pageArt(id, h, t) {
     default: return [h,0];
   }
 }
+// Each site shows the panel closest to its own text.
 const sitePlates=[
- ["road",1],["road",4],["trace",1],["road",2],["lands",5],
- ["realms",1],["road2",2],["road2",1],["trace",0],["trace",4],
- ["trace",3],["trace2",3],["road",0],["trace2",1],["trace2",4],
- ["road2",3],["trace2",2],["road2",4],["road",3],["world",1],
- ["road",5],["lands",2],["realms",3],["world",4],["road2",0]
+ ["road",1],["lands",1],["trace",1],["world",3],["lands",5],
+ ["realms",1],["road2",2],["lands",2],["trace",0],["trace",5],
+ ["road2",0],["horizons",1],["world",0],["trace",3],["trace2",4],
+ ["road2",3],["trace2",2],["road",5],["road",3],["realms",5],
+ ["world",5],["trace2",1],["realms",4],["trace2",5],["road",0]
 ];
 function battleArt() {
   if(R.mode==="event")return sitePlates[R.event];
-  if (R.mode === "god") return R.god>=8?["horizons",R.god-6]:["realms",R.god];
+  if (R.mode === "god") return godArt(R.god);
   if (R.mode === "reward") {
     if (R.last === "ambush") return ["lands",4];
     if (R.last === "elite") return ["lands",5];
-    if (R.map.wake>=75) return ["realms",5];
-    if(land()>=4)return ["horizons",land()-4];
-    return R.wins%3===0 ? ["world",3] : ["lands",land()];
+    // Ordinary victories cycle through the land, its god and the road.
+    const views=[landArt(land()), godArt(regionalGods[land()]), ["world",4], ["world",2], ["world",1]];
+    return views[R.wins % views.length];
   }
   if (R.mode === "won") return ["world",2];
   if (R.mode === "lost") return [R.h,3];

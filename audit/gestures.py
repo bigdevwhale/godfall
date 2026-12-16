@@ -7,6 +7,7 @@ with sync_playwright() as pw:
  b=pw.chromium.launch()
  for w,h in [(392,823),(823,392)]:
   p=b.new_page(viewport={"width":w,"height":h},is_mobile=True,has_touch=True,reduced_motion="reduce")
+  p.add_init_script("localStorage.setItem('godfall-prologue','seen')")
   errors=[]
   p.on("pageerror",lambda e: errors.append(str(e)))
   p.goto((base.parent/"index.html").as_uri())

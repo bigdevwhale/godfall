@@ -1,8 +1,4 @@
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/ink" />
-    <foreground>
-        <inset android:drawable="@drawable/crest"
-            android:insetLeft="8%" android:insetRight="6%"
-            android:insetTop="8%" android:insetBottom="6%" />
-    </foreground>
+    <foreground android:drawable="@drawable/crest" />
 </adaptive-icon>

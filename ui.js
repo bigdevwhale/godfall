@@ -1260,7 +1260,7 @@ function render() {
   const oldScreen=screen;
   if(lesson && !busy)prepareLessonScreen();
   const page = !busy && nextPage();
-  if (page?.id==="dawn" && arena.enabled) arena.warmUp();
+  if ((page?.id==="dawn" || page?.id?.startsWith("herald")) && arena.enabled) arena.warmUp();
   screen = page ? "story" : R.mode;
   if (screen === "battle" && !byId(selection.id)?.hp) selection = { id: 0 };
   if (!busy) persist();
@@ -1393,6 +1393,11 @@ function handle(a, confirmed=false) {
   if(cmd==="import")return pickBackup();
   if(cmd==="restore")return restoreBackup();
   if(cmd==="licence")return licences();
+  if(cmd==="prologue"){
+    if(v==="end")return prologue?.close();
+    if(v==="0" && dialog.open)dialog.close();
+    return showPrologue(i);
+  }
   if(cmd==="close"){
     if(returnToCodex())return;
     dialog.close();

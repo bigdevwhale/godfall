@@ -28,6 +28,7 @@ body {
 /* The first-run dialog is in the browser's top layer, above any z-index. */
 #launch:not(.reveal) ~ #dialog {visibility:hidden}
 #launch ~ #dialog::backdrop {background:transparent;backdrop-filter:none}
+#launch:not(.reveal) ~ .prologue {visibility:hidden}
 .landscape,
 .landscape:after {
   position: fixed;
@@ -3242,6 +3243,10 @@ button:disabled {pointer-events:auto}
 .plate-trace2 {background-image:url(assets/vale-saga-trace2.png)}
 .plate-lands {background-image:url(assets/vale-saga-lands.png)}
 .plate-realms {background-image:url(assets/vale-saga-realms.png)}
+.plate-case {background-image:url(assets/vale-case-a.png)}
+.plate-case2 {background-image:url(assets/vale-case-b.png)}
+.plate-clue {background-image:url(assets/vale-clue-a.png)}
+.plate-clue2 {background-image:url(assets/vale-clue-b.png)}
 #root .story {min-height:calc(100svh - clamp(44px,6.1vh,70px));height:auto;padding:3vh 2vw;place-items:center}
 .story article {width:min(96vw,78em);gap:clamp(20px,3vw,54px);padding:clamp(25px,3.8vw,60px)}
 .frontispiece {width:50%;min-width:0;flex:none}
@@ -4149,12 +4154,16 @@ dialog:has(.welcome) {width:min(96vw,480px)}
 .guards>div {flex:1;flex-direction:column;gap:.22em}
 .guards .art {width:2.7em;border-color:#a76850}
 @media(max-width:800px),(max-height:550px){
-  .chapter-dawn .frontispiece .illustration {display:none}
+  .chapter-dawn .frontispiece .illustration {width:100%;aspect-ratio:3.2;overflow:hidden;display:flex;align-items:center;margin-bottom:.4em}
+  .chapter-dawn .frontispiece .illustration .painting {flex:none}
   .chapter-dawn .frontispiece {width:100%;max-width:100%}
   .chapter-dawn .cast-label:first-child {margin-top:0}
   .chapter-dawn .cast-label {margin-top:.65em}
   .chapter-dawn .verse p {margin:.52em 0}
   .chapter-dawn .verse h2 {margin-bottom:.28em}
+}
+@media(max-height:780px) and (max-width:800px),(max-height:550px){
+  .chapter-dawn .frontispiece .illustration {display:none}
 }
 @media(orientation:landscape) and (max-height:550px){
   .chapter-dawn .frontispiece {width:36%}
@@ -4385,4 +4394,40 @@ html:is([data-text="1"],[data-text="2"]) #root:has(.lesson-bar) .hint .lesson-te
 @media(orientation:landscape) and (max-height:660px){
   #root .lesson-bar ~ .world .mapboard {width:min(100%,(100dvh - 110px)*1.5)}
   #root:has(.lesson-bar) .combat .center .hint {font-size:clamp(13px,3.4dvh,16px);line-height:1.1}
+}
+
+/* The world opening: one painting per slide, the text below it on phones and beside it on wide screens. */
+dialog.prologue {
+  width:100vw;height:100svh;max-width:none;max-height:none;margin:0;padding:0;border:0;
+  display:none;background:#0c0d10;color:var(--milk);overflow:hidden;font:clamp(16px,2.1vh,21px)/1.45 var(--type);
+}
+dialog.prologue[open] {display:grid;grid-template-rows:minmax(0,1fr) auto;animation:prologueIn .5s ease-out}
+dialog.prologue::backdrop {background:#0c0d10}
+@keyframes prologueIn {from {opacity:0}}
+.prologue-art {
+  background-size:cover;background-position:center;min-height:0;
+  mask-image:linear-gradient(#000 78%,transparent);-webkit-mask-image:linear-gradient(#000 78%,transparent);
+  animation:prologueDrift 14s ease-out both;
+}
+@keyframes prologueDrift {from {transform:scale(1.06)} to {transform:scale(1)}}
+.still .prologue-art {animation:none}
+.prologue-art.slide-0 {background-image:url(assets/vale-intro-0.png)}
+.prologue-art.slide-1 {background-image:url(assets/vale-intro-1.png)}
+.prologue-art.slide-2 {background-image:url(assets/vale-intro-2.png)}
+.prologue-art.slide-3 {background-image:url(assets/vale-intro-3.png)}
+.prologue-text {
+  width:min(36em,100%);margin:-2.2em auto 0;padding:0 1.4em max(1.6em,env(safe-area-inset-bottom));
+  position:relative;text-align:center;
+}
+.prologue-text h2 {text-align:inherit;margin:.2em 0 .25em;font:700 clamp(28px,4.4vh,46px)/1.1 var(--display);color:#f3d9a6;text-shadow:0 2px 12px #000}
+.prologue-text p {margin:.45em 0;color:#e8e2d6;text-shadow:0 1px 6px #000}
+.prologue-text .row {justify-content:center;margin-top:1.1em;gap:.8em}
+.prologue-dots {display:flex;justify-content:center;gap:.5em}
+.prologue-dots i {width:.5em;height:.5em;border-radius:50%;background:#e4c18a55}
+.prologue-dots i.on {background:#e4c18a}
+@media (min-aspect-ratio:4/3) {
+  dialog.prologue[open] {grid-template-rows:none;grid-template-columns:minmax(0,1.7fr) minmax(19em,1fr);align-items:center}
+  .prologue-art {height:100%;mask-image:linear-gradient(90deg,#000 80%,transparent);-webkit-mask-image:linear-gradient(90deg,#000 80%,transparent)}
+  .prologue-text {margin:0 0 0 -2em;text-align:left;padding:1.5em 2em;font-size:clamp(16px,2.6vh,24px)}
+  .prologue-text .row,.prologue-dots {justify-content:flex-start}
 }
