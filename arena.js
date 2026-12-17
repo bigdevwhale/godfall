@@ -18,11 +18,12 @@ const arena = (() => {
   const clip = (n) => Math.min(1, Math.max(0, n)),
     mix = (a, b, t) => a + (b - a) * t;
   function project(X, Y, Z = 0) {
-    // Pinhole camera looking down at 54 degrees, near edge towards the viewer.
+    // A steeper phone camera keeps the back row nearly as large as the front.
     if(H===720){
-      const size=1224/(12.4-(Y-3)*.32-Z*.9474);
-      return [500+(X-4.5)*size,348+((Y-3)*.9474-Z*.32)*size,size];
+      const size=1270/(12.4-(Y-3)*.21-Z*.9777);
+      return [500+(X-4.5)*size,354+((Y-3)*.9777-Z*.21)*size,size];
     }
+    // Pinhole camera looking down at 54 degrees, near edge towards the viewer.
     const depth = 12.4 - (Y - 3) * 0.588 - Z * 0.809;
     const scale = 1120 / depth;
     return [500 + (X - 4.5) * scale, 256 + ((Y - 3) * 0.809 - Z * 0.588) * scale, scale];
@@ -535,7 +536,7 @@ const arena = (() => {
   }
   function statsOverlay({ u, show, pt, alpha }) {
     if (!show.hp || alpha < 0.45) return;
-    const size = Math.min(37,Math.max(22,14000/canvas.clientWidth));
+    const size = Math.min(37,Math.max(22,14000/(canvas.closest(".zoomed")?.clientWidth || canvas.clientWidth)));
     c.save();
     c.translate(pt[0], pt[1] + pt[2] * 0.19);
     c.scale(clip(pt[2] / 100) * 0.3 + 0.74, clip(pt[2] / 100) * 0.3 + 0.74);

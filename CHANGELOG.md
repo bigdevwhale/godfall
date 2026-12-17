@@ -6,6 +6,14 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [0.8.1] - 2026-12-17
+
+- **Larger battlefield on phones.** The 2D board uses more of the screen, with larger portraits and clearer attack and health numbers. The 3D camera brings the back row closer in portrait mode.
+- **Zoom in during battle.** Tap the magnifying glass beside 2D and 3D, then drag the field with one finger. Tap an enemy portrait to bring that enemy into view. Tap the magnifying glass again to see the whole board.
+- **Short screens.** The hand and turn controls stay on screen while you move around the battlefield.
+
+<!-- tg skip -->
+
 ## [0.8.0] - 2026-12-16
 
 - **World opening.** On first launch four painted slides tell how the gods fell, why the sun went out, what the Judge does with the Book of the Living and why the road leads through three seals. Replay it from «Настройки → Пролог».

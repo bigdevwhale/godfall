@@ -11,11 +11,13 @@ with sync_playwright() as pw:
     page.goto(Path(__file__).with_name("index.html").resolve().as_uri())
     ev = page.evaluate
     cdp = page.context.new_cdp_session(page)
+    def send(name, pts):
+        cdp.send('Input.dispatchTouchEvent', dict(type='touch'+name,touchPoints=pts))
     def tap(key, duration=0, dy=0, cancel=False):
+        if key == 'continue':
+            page.wait_for_selector('#launch',state='detached')
         box = page.locator('[data-a="'+key+'"]').first.bounding_box()
         xy = dict(x=box['x']+box['width']/2, y=box['y']+box['height']*(.5+dy))
-        def send(name, pts):
-            cdp.send('Input.dispatchTouchEvent', dict(type='touch'+name,touchPoints=pts))
         send("Start", [xy])
         if cancel:
             send("Move", [dict(x=xy["x"]+18,y=xy["y"])])
@@ -30,6 +32,29 @@ with sync_playwright() as pw:
         assert ev("JSON.stringify([R,selection])")==before,key
         tap('close')
         assert not ev("dialog.open")
+    def check_zoom():
+        before = ev("JSON.stringify([R,selection])")
+        field = page.locator('.field-window')
+        cell = page.locator('[data-a="cell-21"]')
+        size = cell.bounding_box()['width']
+        tap('fieldzoom')
+        box = cell.bounding_box()
+        assert box['width'] > size*1.35
+        # Drag from a playable tile, then redraw with the same scroll position.
+        x,y = box['x']+box['width']/2,box['y']+box['height']/2
+        send('Start',[dict(x=x,y=y)])
+        for dx in range(20,121,20):
+            send('Move',[dict(x=x-dx,y=y)])
+        page.wait_for_timeout(180)
+        send('End',[])
+        page.wait_for_timeout(120)
+        offset = field.evaluate("e=>e.scrollLeft")
+        assert offset > 50 and ev("JSON.stringify([R,selection])")==before
+        ev('render()')
+        assert field.evaluate("e=>e.scrollLeft")==offset
+        tap('fieldzoom')
+        assert cell.bounding_box()['width']==size
+        assert ev("JSON.stringify([R,selection])")==before
     page.locator('.welcome-actions [data-a="close"]').tap()
     tap('page-1')
     tap('hero-5')
@@ -53,6 +78,7 @@ with sync_playwright() as pw:
                 check("cell-19",ev("hero().name"),-.65)
             tap('cell-21',560,cancel=True)
             assert not ev("dialog.open")
+            check_zoom()
             tap('camera')
         ev('fight("final");selection={id:0};render()')
         check("cell-25",ev('at(25).name'))

@@ -27,6 +27,8 @@ const paths = {
   sound: "M3 9v6h4l6 5V4L7 9ZM16 8q4 4 0 8m3-11q7 7 0 14",
   mute: "M3 9v6h4l6 5V4L7 9Zm13 0 6 6m0-6-6 6",
   full: "M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6",
+  closer: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6M7 10h6M10 7v6",
+  farther: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6M7 10h6",
   book: "M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15",
   deck: "M7 3h12v16H7zM4 6v16h12m-3-15 3 4-3 4-3-4Z",
   star: "M12 1l2 8 8 3-8 2-2 9-2-9-8-2 8-3Z",
@@ -567,7 +569,7 @@ function slab(p, t) {
   const sheet = inlay ? 4 : plain ? 2 : 3;
   const slot = inlay ? (corner ? 0 : 1) : plain ? (11*x(p) + 7*y(p) + 5*land())%9 : row*3+col;
   const n = inlay ? 2 : 3;
-  return `<i class="slab glyph sheet${sheet}" style="background-size:${n*100}%;background-position:${slot%n*100/(n-1)}% ${Math.floor(slot/n)*100/(n-1)}%"></i>`;
+  return `<i class="slab glyph sheet${sheet}" style="background-size:${n*100}% ${n*100}%;background-position:${slot%n*100/(n-1)}% ${Math.floor(slot/n)*100/(n-1)}%"></i>`;
 }
 // Preview only occupied hostile targets. An area spell can also be aimed at empty ground.
 let linkReady=false;
@@ -825,6 +827,25 @@ function damageForecast() {
     (lost ? valueIcon("heart", "−" + lost, "Потеря здоровья к следующему ходу") : "<strong>Нет</strong>") +
     '</div>';
 }
+// The field scrolls independently of the hand. Keep the same view as actions redraw the board.
+function showFieldCell(target, center=false) {
+  const field = $(".field-window.zoomed");
+  if (!field || !target) return;
+  const view = field.getBoundingClientRect();
+  const cell = target.getBoundingClientRect();
+  if (center || cell.left < view.left || cell.right > view.right || cell.top < view.top || cell.bottom > view.bottom)
+    field.scrollBy(cell.x + cell.width/2 - view.x - view.width/2, cell.y + cell.height/2 - view.y - view.height/2);
+}
+function setFieldZoom(position) {
+  const field = $(".field-window");
+  const on = !!position;
+  field.classList.toggle("zoomed", on);
+  const button = $(".field-zoom");
+  button.innerHTML = ic(on ? "farther" : "closer");
+  button.title = on ? "Показать всё поле" : "Увеличить поле боя";
+  button.setAttribute("aria-label",button.title);
+  if (on) field.scrollTo(position.left,position.top);
+}
 function combat() {
   const u = byId(selection.id),
     ab = ability(u),
@@ -848,18 +869,19 @@ function combat() {
     '</b><small>' + (status === "Ваш ход" || busy ? B.turn : "Ход " + B.turn) + "</small></span>" +
     (lesson?"":btn("speed","×"+enemySpeed(),"turn-speed","Скорость врагов ×"+enemySpeed()+" · Изменить"))+
     btn("undo", "Отмена", "undo", "Отменить последнее действие", (!undo && !(guidedLesson() && (selection.card!=null || selection.skill))) || busy) +
+    btn("fieldzoom", ic("closer"), "field-zoom", "Увеличить поле боя") +
     '<div class="camera-switch" role="group" aria-label="Вид поля">' + ironFrame +
     ["2D", "3D"].map((label, i) => {
       const current = arena.enabled === Boolean(i);
       return btn(current ? "view" : "camera", label, "camera", i ? "Объёмный вид" : "Вид сверху", current,
         i ? "Объёмный вид" : "Вид сверху", current);
     }).join("") + "</div>" +
-    "</div>" +
+    '</div><div class="field-window">' +
     (arena.enabled
       ? '<div class="arena"><canvas width="1500" height="862" aria-hidden="true"></canvas>'
       : '<div class="board">') +
     cells.map(square).join("") +
-    '</div><div class="hint" id="hint" aria-live="polite">' +
+    '</div></div><div class="hint" id="hint" aria-live="polite">' +
     hint() +
     "</div></div>" +
     '<aside class="right">' + panelFrame + '<h3>Намерения врагов</h3><div class="intents">' +
@@ -1266,7 +1288,10 @@ function render() {
   if (!busy) persist();
   const animateCards = cardMotion.beforeRender();
   const focusKey = root.querySelector("button:focus-visible")?.dataset.a;
+  const field = screen==="battle" && $(".field-window.zoomed");
+  const position = field && {left:field.scrollLeft, top:field.scrollTop};
   root.innerHTML = topBar() + (page ? storyView(page) : screen === "battle" ? combat() : screen === "map" ? world() : encounter());
+  if (position) setFieldZoom(position);
   if (page) storySize.observe(root.querySelector(".story article"));
   arena.refresh();
   if (oldScreen!==screen || page) window.scrollTo(0,0);
@@ -1279,6 +1304,7 @@ function render() {
   if (focusKey) root.querySelector('[data-a="' + focusKey + '"]')?.focus({ preventScroll: true });
   animateCards?.();
   if(lesson)lessonHint();
+  if (position && guidedLesson()) showFieldCell($(".cell.teach"));
   if (screen === "battle") {
     let counts = {};
     for (let f of arena.enabled && !matchMedia("(prefers-reduced-motion: reduce)").matches ? [] : effects) {
@@ -1335,6 +1361,16 @@ function handle(a, confirmed=false) {
   let [cmd, v] = a.split("-"),
     i = Number(v);
   if(cmd==="retrywrite"){dialog.close();lastCommit="";saveNative();return;}
+  if (cmd==="fieldzoom" && screen==="battle") {
+    const zoom = !$(".field-window.zoomed");
+    setFieldZoom(zoom && {left:0,top:0});
+    if (arena.enabled) arena.refresh();
+    if (zoom) {
+      showFieldCell($(".cell.teach") || $(".cell.focus") || $(".cell.selected"), true);
+      if (!guidedLesson()) toast("Двигайте поле пальцем");
+    }
+    return;
+  }
   if(advanceLesson(a))return;
   if(cmd==="route")return routeInfo();
   if(cmd==="brief" && R.mode==="battle"){
@@ -1589,6 +1625,7 @@ function handle(a, confirmed=false) {
       selection = { id: s.id, skill: !s.skill };
     }
     if (cmd === "intent") {
+      showFieldCell($('[data-a="cell-'+byId(i).p+'"]'));
       highlight(byId(i).p,true);
       if (pred) {
         const plan = pred.plans.find((f) => f.id === i);
