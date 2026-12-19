@@ -101,11 +101,12 @@ function finishLaunch(){
   document.addEventListener("keydown",dismiss,true);
   dialog.addEventListener("close",dismiss);
   timer=setTimeout(dismiss,2500);
-  Promise.all([cover.querySelector("img").decode(),document.fonts.ready]).then(()=>{
+  // Rotating while the splash decodes can cancel the old <picture> source.
+  Promise.allSettled([cover.querySelector("img").decode(),document.fonts.ready]).then(()=>{
     if(!cover.isConnected)return;
     clearTimeout(timer);
     timer=setTimeout(dismiss,Math.max(0,950-(performance.now()-started)));
-  },()=>dismiss());
+  });
 }
 function welcome(){
   if(preferences.welcomed || save || library.runs.length || library.cycle.length || unlocked.length)return;
@@ -136,7 +137,7 @@ function showPrologue(i=0,then=null){
     '<div class="prologue-text"><div class="prologue-dots" aria-label="'+(i+1)+' из '+worldPrologue.length+'">'+
     worldPrologue.map((_,n)=>'<i'+(n===i?' class="on"':'')+'></i>').join("")+'</div>'+
     '<h2>'+title+'</h2>'+paragraphs(text)+'<div class="row">'+
-    (last?primary("prologue-end",screen==="home"?"К выбору героя":"Закрыть"):
+    (last?primary("prologue-end",screen==="home" && pickingMode?"К выбору режима":"Закрыть"):
       primary("prologue-"+(i+1),"Дальше")+btn("prologue-end","Пропустить","secondary"))+'</div></div>';
   if(!prologue.isConnected)document.body.append(prologue);
   if(!prologue.open)prologue.showModal();
@@ -149,8 +150,7 @@ function openHome(){
   memory=validMemory();
   render();
   finishLaunch();
-  if(!prologueSeen())return showPrologue(0,welcome);
-  welcome();
+  if(!prologueSeen())showPrologue();
 }
 function boot() {
   loadLibrary();
@@ -198,7 +198,8 @@ window.godfallBack = () => {
   if (enlarged?.open) { enlarged.close(); return true; }
   if (dialog.open) { if(!returnToCodex())dialog.close(); return true; }
   if(lesson){if(!busy)pauseLesson();return true;}
-  if (screen === "home") return false;
+  if (screen === "home") {if(pickingMode)return false;handle("modes");return true;}
+  if (screen === "book") { handle("ccg-back"); return true; }
   if (!busy) handle(screen === "battle" && (selection.skill || selection.swap || selection.card != null) ? "reset" : "menu");
   return true;
 };
@@ -394,18 +395,20 @@ function dossier(u) {
   const [tileName,detail]=ground[tile(u.p)];
   const subtitle=u.foe ? "Ход "+(u.order || "—")+" · "+aiText[u.ai] : (u.moved ? "Шаг потрачен" : "Шаг доступен")+" · "+(u.used ? "Атака потрачена" : "Атака доступна");
   const stats=[["heart","ОЗ",u.hp+"/"+u.max],["sword","Атака",power(u)],["move","Шаг",u.mv],["bow","Радиус",u.range],["shield","Щит",u.shield],["shield","Броня",armor(u)]];
-  const risk=plan ? '<h3>Намерение</h3><p>'+(plan.loss.join(" · ") || "Отряд не потеряет здоровье")+'</p>'+threatGrid(plan) :
-    pred && !u.foe?'<p>После хода врагов · '+valueIcon("heart",Math.max(0,pred.health[u.id]))+'</p>':"";
-  let info='<div class="unit-book"><div><div class="profile"><div class="bust">'+portrait(u)+'</div><div><h3>'+role+'</h3><p>'+subtitle+'</p></div></div>'+
-    '<div class="read-stats">'+stats.map(([k,s,v])=>'<span>'+s+' '+valueIcon(k,v)+'</span>').join("")+'</div>'+
-    (flags.length?'<p>'+flags.join(" · ")+'</p>':"")+'</div><div>'+risk;
-  if(u.mate!=null)info+="<h3>В вашем отряде</h3><p>"+recruitReasons[u.mate]+"</p><p>Доверие · "+(R.team.find(t=>t.i===u.mate)?.trust||0)+"/2. Каждый уровень даёт 2 ОЗ. На втором уровне спутник также получает +1 к атаке.</p>";
-  if(u.hero && R.rules)info+="<h3>"+talents[R.h][0]+"</h3><p>"+(R.h===8 && R.rules<6?"Рассол создаёт на герое 4 щита.":talents[R.h][1])+"</p>";
-  if (u.boss) info+="<h3>"+rites[R.god][0]+"</h3><p>"+rites[R.god][1]+"</p>";
-  if (ab) info+="<h3>"+ab[0]+" · "+valueIcon("will",ab[2])+"</h3>"+skillInfo(ab);
-  if (!u.foe && R.rules>=6)info+=linkInfo();
-  if (u.hero) info+="<h3>"+h.passive+"</h3><p>"+accent(passiveRule(R.h,R.rules||0))+"</p>"+(R.spec>=0?"<p>"+specs[R.h][R.spec%3].join(" · ")+"</p>":"");
-  info+="<h3>"+tileName+"</h3><p>"+detail+"</p>";
+  const risk=plan ? '<section class="dossier-card dossier-intent"><h3>Намерение</h3><p>'+(plan.loss.join(" · ") || "Отряд не потеряет здоровье")+'</p>'+threatGrid(plan)+'</section>' :
+    pred && !u.foe?'<section class="dossier-card"><p>После хода врагов · '+valueIcon("heart",Math.max(0,pred.health[u.id]))+'</p></section>':"";
+  const pct=Math.max(0,Math.min(100,Math.round(u.hp/Math.max(1,u.max)*100)));
+  const mood=u.boss?"is-boss":u.foe?"is-foe":"is-ally";
+  let info='<div class="unit-book '+mood+'"><div><div class="profile dossier-hero"><div class="bust">'+portrait(u)+'</div><div><span class="dossier-tag">'+role+'</span><div class="dossier-hp"><i style="width:'+pct+'%"></i><span>'+ic("heart")+' '+u.hp+' / '+u.max+'</span></div><p>'+subtitle+'</p></div></div>'+
+    '<div class="read-stats">'+stats.map(([k,s,v])=>'<span><small>'+s+'</small>'+valueIcon(k,v)+'</span>').join("")+'</div>'+
+    (flags.length?'<div class="dossier-pills">'+flags.map(f=>'<span class="dossier-pill is-warn">'+f+'</span>').join("")+'</div>':"")+'</div><div class="dossier-sections">'+risk;
+  if(u.mate!=null)info+='<section class="dossier-card"><h3>В вашем отряде</h3><p>'+recruitReasons[u.mate]+"</p><p>Доверие · "+(R.team.find(t=>t.i===u.mate)?.trust||0)+"/2. Каждый уровень даёт 2 ОЗ. На втором уровне спутник также получает +1 к атаке.</p></section>";
+  if(u.hero && R.rules)info+='<section class="dossier-card"><h3>'+talents[R.h][0]+"</h3><p>"+(R.h===8 && R.rules<6?"Рассол создаёт на герое 4 щита.":talents[R.h][1])+"</p></section>";
+  if (u.boss) info+='<section class="dossier-card dossier-boss"><h3>'+rites[R.god][0]+"</h3><p>"+rites[R.god][1]+"</p></section>";
+  if (ab) info+='<section class="dossier-card"><h3>'+ab[0]+" · "+valueIcon("will",ab[2])+"</h3>"+skillInfo(ab)+"</section>";
+  if (!u.foe && R.rules>=6)info+='<section class="dossier-card">'+linkInfo()+'</section>';
+  if (u.hero) info+='<section class="dossier-card"><h3>'+h.passive+"</h3><p>"+accent(passiveRule(R.h,R.rules||0))+"</p>"+(R.spec>=0?"<p>"+specs[R.h][R.spec%3].join(" · ")+"</p>":"")+"</section>";
+  info+='<section class="dossier-card dossier-ground"><h3>'+tileName+"</h3><p>"+detail+"</p></section>";
   const [chapter,memoryText]=fieldNote(u);
   if(memoryText)info+='<section class="field-note"><h3>'+ic("book")+chapter+'</h3><p>'+memoryText+'</p></section>';
   showModal(u.name,info+'</div></div>',true,'<div class="facestrip">'+alive().map(t=>btn("inspect-"+t.id,portrait(t),"token"+(u===t?" current":""),t.name)).join("")+"</div>");

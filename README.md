@@ -24,6 +24,9 @@ The game is in Russian. No ads, no purchases, no internet.
 
 ## How it plays
 
+- **The Book of Names.** Choose «Книга имён» for a solo card campaign with six swappable heroes, 40 chapters, 60 story encounters across the branches and 20 main endings. Open «Карта пути» to visit the merchant, train your hero or find three secret bosses. Build a deck from 111 cards, choose one of nine schools and collect alternate illustrations. Surviving creatures become veterans. Nine legends can change the epilogue.
+- **Beyond the second volume.** Talk to companions at «У костра». Choices change the effects of reward cards on this path. If you accept help after a defeat, win the rematch to clear your debt. After chapter 40, «Испытания» opens three challenge routes with different combat rules.
+- **Card battles.** Tap or drag a creature to any of three positions in the lower row. Use «Применить» for spells, artifacts, traps and curses. Tap an unopposed ally to protect your hero, or tap the enemy portrait to inspect their deck. The first three cards each turn trigger one of 15 combinations.
 - **Eleven heroes.** Raise a fighter from an old grave, pull an ally out of the line of fire or leave a shadow that strikes with you. Every class has its own deck, a combo that fires once a turn, a prologue, two epilogues and a defeat of its own.
 - **Read the enemy.** Foes show what they will do. A gold arrow shows how much life a target keeps after your blow, a red minus shows what your band will lose. Change places and see who lives through the next turn.
 - **Three lands of six.** Free a prisoner, hold an altar, break a ritual or last out a siege. Each land has its own rule and its own god; on the throne the Judge takes one of three forms.

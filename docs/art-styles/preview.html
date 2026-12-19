@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Godfall · Пепельный фронт</title>
+<style>
+@font-face{font-family:Alegreya;src:url(../../assets/Alegreya.ttf)}
+*{box-sizing:border-box}
+body{background:#101017;color:#f8ecd9;margin:0 auto;width:min(1440px,96%);font:15px/1.45 system-ui,sans-serif}
+header,nav,div,footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+header{margin:16px 0 12px}
+h1{font:500 clamp(24px,3vw,34px)/1.1 Alegreya,Georgia,serif;margin:0}
+a{color:#eac48b}
+button{font:inherit;color:inherit;cursor:pointer;background:#201e29;border:1px solid #49434c;border-radius:5px;padding:7px 14px}
+button[aria-pressed=true]{background:#e8c18b;color:#19161c}
+button:hover{border-color:#e8c18b}
+figure{margin:12px auto;width:fit-content}
+img{display:block;max-width:100%;max-height:max(56vh,calc(100dvh - 210px));object-fit:contain;cursor:zoom-in}
+p,footer{color:#c6c0cd;font-size:14px;margin:10px 0}
+footer{border-top:1px solid #36333b;padding-top:10px;justify-content:flex-start;gap:16px}
+@media(max-width:720px){body{font-size:14px}button{padding:6px 9px}div{gap:4px}img{max-height:none}header{margin:12px 0}nav{justify-content:center}header>a{display:none}}
+</style>
+<header><h1>Godfall · Пепельный фронт</h1><a href="hybrid/key.png">Инквизитор и Гончая ↗</a></header>
+<nav aria-label="Сравнение экранов">
+  <div><button data-scene="heroes">Герои</button><button data-scene="battle">Бой</button><button data-scene="map">Карта</button></div>
+  <div><button data-device="wide">ПК</button><button data-device="phone">Телефон</button></div>
+  <div><button data-style="original">До обновления</button><button data-style="anime">Первый эскиз</button><button data-style="hybrid">В игре · 04 + 07 + 08</button></div>
+</nav>
+<figure><a id="zoom" target="_blank" rel="noopener"><img id="shot" alt=""></a></figure>
+<p id="note"></p>
+<footer><a href="hybrid/demo.html">Сыграть пробный бой →</a><a href="hybrid/key.png">Иллюстрация</a><a href="hybrid/heroes.png">Портреты</a><a href="../../assets/vale-actors-a.png">Бойцы</a><a href="hybrid/deck.png">92 карты</a><a href="hybrid/stories.png">114 сюжетных сцен</a><a href="hybrid/land.png">Земля</a><a href="hybrid/valley.png">Фон</a><a href="index.html">Вариации</a></footer>
+<p>Демо использует графику основной игры. Пробный бой не затрагивает сохранённый поход. При перезагрузке страницы бой начнётся заново.</p>
+<script>
+const state={device:innerWidth<=720?'phone':'wide',scene:'heroes',style:'hybrid'};
+const notes={
+  heroes:'Первые четыре портрета и долина Пепельного фронта. Рамки, шрифты и расположение элементов сохранены.',
+  battle:'Инквизитор и Рея против Мертвеца, Культиста и Гончей. Сравните силуэты на клетках и пять карт в руке. Текстуры поля и эффекты остались прежними.',
+  map:'Новый рельеф Пепельного фронта и фон долины. Значки, подсветка клеток и туман войны взяты из игры.'
+};
+const controls=document.querySelectorAll('button');
+function draw(){
+  for(const btn of controls){
+    const [key,value]=Object.entries(btn.dataset)[0];
+    btn.setAttribute('aria-pressed',state[key]===value);
+  }
+  const src=state.style==='hybrid' ? 'hybrid/'+state.device+'-'+state.scene+'.png' : [state.device,state.scene,state.style].join('-')+'.png';
+  document.getElementById('zoom').href=src;
+  const shot=document.getElementById('shot');
+  shot.src=src;
+  shot.alt=Array.from(document.querySelectorAll('[aria-pressed=true]'),b=>b.textContent).join(' · ');
+  document.getElementById('note').textContent=notes[state.scene];
+}
+for(const btn of controls)btn.onclick=()=>{Object.assign(state,btn.dataset);draw()};
+draw();
+</script>
+</html>

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Godfall · Пробный бой</title>
+    <base href="../../../" />
+    <script>
+      // Keep the entire art demo separate from the player's saved campaign.
+      const demoState = new Map([
+        ["godfall-camera","depth"],
+        ["godfall-prefs",JSON.stringify({welcomed:true})],
+        ["godfall-mute","1"]
+      ]);
+      const localStorage = {
+        getItem: key => demoState.get(key) ?? null,
+        setItem: (key,value) => demoState.set(key,String(value)),
+        removeItem: key => demoState.delete(key)
+      };
+    </script>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="landscape"></div>
+    <main id="root"></main>
+    <dialog id="dialog"></dialog>
+    <div id="toast" role="status"></div>
+    <script src="data.js"></script>
+    <script src="game.js"></script>
+    <script src="story.js"></script>
+    <div hidden id="atlases">
+      <img alt="" id="sorcery" src="assets/new-sorcery.png" />
+      <img alt="" id="actors-a" data-src="assets/vale-actors-a.png" />
+      <img alt="" id="actors-b" data-src="assets/vale-actors-b.png" />
+      <img alt="" id="actors-c" data-src="assets/vale-actors-c.png" />
+      <img alt="" id="actors-d" data-src="assets/vale-actors-d.png" />
+      <img alt="" id="actors-e" data-src="assets/vale-actors-e.png" />
+      <img alt="" id="actors-f" data-src="assets/vale-actors-f.png" />
+      <img alt="" id="actors-g" data-src="assets/vale-actors-g.png" />
+      <img alt="" id="actors-h" data-src="assets/vale-actors-h.png" />
+      <img alt="" id="icons" data-src="assets/clear-icons.png" />
+      <img alt="" id="shrine" data-src="assets/new-shrine.png" />
+      <img alt="" id="altar-stone" data-src="assets/new-altar-stone.png" />
+      <img alt="" id="offerings" data-src="assets/new-altar-offerings.png" />
+      <img alt="" id="frieze" data-src="assets/new-frieze.png" />
+      <img alt="" id="paving" data-src="assets/new-paving.png" />
+      <img alt="" id="masonry" data-src="assets/new-masonry.png" />
+    </div>
+    <script src="frames.js"></script>
+    <script src="spells.js"></script>
+    <script src="arena.js"></script>
+    <script src="card-motion.js"></script>
+    <script src="interaction.js"></script>
+    <script src="expansion.js"></script>
+    <script src="lesson.js"></script>
+    <script src="codex.js"></script>
+    <script src="ui.js"></script>
+    <script src="docs/art-styles/hybrid/demo.js"></script>
+  </body>
+</html>

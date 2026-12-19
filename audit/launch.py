@@ -17,6 +17,8 @@ with sync_playwright() as pw:
     assert not page.locator(".welcome").is_visible()
     if "--shots" in sys.argv:
         page.screenshot(path="docs/screenshots/splash.png")
+    page.wait_for_selector("#launch",state="detached")
+    page.locator('[data-a="expedition"]').click()
     page.wait_for_selector(".welcome:visible")
     page.locator(".welcome-actions .secondary").tap()
     assert ev("!dialog.open")

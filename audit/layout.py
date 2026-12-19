@@ -16,6 +16,8 @@ with sync_playwright() as pw:
     p.add_init_script("localStorage.setItem('godfall-prologue','seen')")
     p.on("pageerror",lambda e: errors.append(str(e)))
     p.goto((base.parent/'index.html').as_uri())
+    p.wait_for_selector("#launch",state="detached")
+    p.locator('[data-a="expedition"]').click()
     p.locator('.welcome-actions [data-a="close"]').click()
     p.evaluate('if(!arena.enabled)arena.toggle();muted=true;document.fonts.ready.then(()=>true)')
     failures=[]

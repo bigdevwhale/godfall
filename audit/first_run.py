@@ -15,6 +15,8 @@ with sync_playwright() as pw:
     def tap(key):
         page.locator('[data-a="'+key+'"]:visible').last.tap(timeout=3000)
     page.goto(url)
+    page.wait_for_selector("#launch",state="detached")
+    page.locator('[data-a="expedition"]').click()
     page.wait_for_selector(".welcome-actions [data-a=lesson]:visible")
     for w,h in [(411,890),(320,640),(640,320),(823,392)]:
         page.set_viewport_size(dict(width=w,height=h))

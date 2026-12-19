@@ -225,7 +225,7 @@ function commandArt(c) {
   return ["log", "replace", "secondary", "hard", "undo", "library"].includes(kind) ? ironFrame : "";
 }
 const atlasStyles = document.createElement("style");
-atlasStyles.textContent = ["icons", "shrine", "paving", "masonry", "frieze"]
+atlasStyles.textContent = ["icons", "shrine", "paving", "masonry", "frieze", "offerings"]
   .map(
     (name, i) => ".glyph.sheet" + i + '{background-image:url("' + (document.getElementById(name).dataset.src||document.getElementById(name).src) + '")}',
   )
@@ -293,7 +293,7 @@ function toast(t) {
   $("#toast").className = "on";
   timer = setTimeout(() => ($("#toast").className = ""), 2400);
 }
-// Short filtered noise envelopes. No soundtrack or network audio.
+// Short filtered noise envelopes.
 let foley;
 function noise(from,to,len,level=1,attack=.006,delay=0){
   if(muted||document.hidden||!window.AudioContext)return;
@@ -370,11 +370,30 @@ function persist() {
 function savedPlace() {
   return heroes[save.h].name+" · земля "+(save.act+1)+(save.b && save.mode==="battle" ? " · ход "+save.b.turn : "");
 }
+let pickingMode=true;
+function modes() {
+  const s=library.book;
+  const mode=(key,pic,icon,type,name,lead,progress)=>btn(key,
+    painting(pic,name)+'<span class="mode-text"><small>'+ic(icon)+' '+type+'</small><strong>'+name+
+    '</strong><span>'+lead+'</span><b>'+progress+' '+ic("next")+'</b></span>',"mode-card");
+  root.innerHTML='<section class="home modes"><h1 aria-label="Godfall"></h1><div class="mode-pair">'+
+    mode("expedition",["world",1],"fight","Тактический поход","Падение богов",
+      "Соберите отряд и пробейтесь сквозь три земли к престолу Судьи.","Выбрать героя")+
+    mode("bookccg",["book-entry",0],"deck","Сюжетная ККИ","Книга имён",
+      "Соберите колоду и верните брата, которого все забыли.",
+      s?.battle ? (duels.live(s.battle)?"Продолжить дуэль":"Итог дуэли") : "Выбрать класс")+
+    '</div>'+(save?btn("continue","Продолжить поход · "+savedPlace(),"resume-run"):"")+
+    '<div class="mode-footer">'+btn("hall",ic("star")+" Чертог","portal")+
+    btn("settings",ic("menu")+" Настройки","portal")+btn("sound",ic(muted?"mute":"sound"),"round","Звук")+'</div></section>';
+}
 function home() {
   const first=Math.floor(chosen/4)*4;
   screen = "home";
+  pickingMode=false;
   root.innerHTML =
-    '<section class="home"><div class="hall-tools">'+btn("hall",ic("star")+"<span>Чертог</span>","portal","Чертог памяти · испытания и наследие")+btn("lesson",ic("move")+"<span>Урок</span>","portal","Пройти обучение")+'</div><div class="tools">' +
+    '<section class="home"><div class="hall-tools">'+
+    btn("modes","‹ Режимы","portal")+
+    btn("hall",ic("star")+"<span>Чертог</span>","portal","Чертог памяти · испытания и наследие")+btn("lesson",ic("move")+"<span>Урок</span>","portal","Пройти обучение")+'</div><div class="tools">' +
     controls() +
     '</div><header><h1 aria-label="Godfall"></h1>' +
     '<div class="pages">' + btn("page-"+((Math.floor(chosen/4)+2)%3), "‹", "round","Предыдущие герои") +
@@ -1273,9 +1292,11 @@ window.addEventListener("resize", updateStoryJump);
 function render() {
   storySize.disconnect();
   document.body.classList.toggle("playing", screen !== "home");
+  if (screen === "book") return nameBook.render();
+  bookMotion.score(null);
   if (screen === "home") {
     cardMotion.clear();
-    home();
+    if(pickingMode)modes();else home();
     arena.refresh();
     return;
   }
@@ -1361,6 +1382,10 @@ function handle(a, confirmed=false) {
   let [cmd, v] = a.split("-"),
     i = Number(v);
   if(cmd==="retrywrite"){dialog.close();lastCommit="";saveNative();return;}
+  if(cmd==="bookccg" && screen==="home")return nameBook.open();
+  if(cmd==="expedition" && screen==="home"){home();welcome();return;}
+  if(cmd==="modes" && screen==="home"){pickingMode=true;render();return;}
+  if(cmd==="ccg" && screen==="book")return nameBook.handle(v,Number(a.split("-")[2]));
   if (cmd==="fieldzoom" && screen==="battle") {
     const zoom = !$(".field-window.zoomed");
     setFieldZoom(zoom && {left:0,top:0});
@@ -1524,6 +1549,7 @@ function handle(a, confirmed=false) {
     dialog.close();
     window.scrollTo(0,0);
     screen = "home";
+    pickingMode=true;
     render();
     return;
   }
@@ -1722,6 +1748,7 @@ document.addEventListener("keydown", (e) => {
   if (e.code === "Space" && e.target.closest?.("button")) return;
   if (dialog.open || enlarged?.open || busy || e.repeat || e.altKey || e.ctrlKey) return;
   let cmd;
+  if(screen==="book" && e.key==="Escape")cmd="ccg-back";
   if(lesson && e.key==="Escape"){
     e.preventDefault();
     return selection.card!=null || selection.skill || selection.swap ? handle("reset") : pauseLesson();
@@ -1732,7 +1759,8 @@ document.addEventListener("keydown", (e) => {
       (/^[1-6]$/.test(e.key) ? "card-" + (Number(e.key) - 1) : null);
   if (screen === "map" && e.key.startsWith("Arrow"))
     cmd = "travel-" + (R.map.p + { ArrowUp: -9, ArrowDown: 9, ArrowLeft: -1, ArrowRight: 1 }[e.key]);
-  if (screen === "home" && e.key === "Enter" && document.activeElement === document.body)
+  if(screen==="home" && !pickingMode && e.key==="Escape")cmd="modes";
+  if (screen === "home" && !pickingMode && e.key === "Enter" && document.activeElement === document.body)
     cmd = save ? "continue" : "new";
   if (cmd) {
     e.preventDefault();

@@ -11,6 +11,8 @@ with sync_playwright() as pw:
     p.add_init_script("localStorage.setItem('godfall-prologue','seen')")
     p.on("pageerror",lambda e: errors.append(str(e)))
     p.goto(url)
+    p.wait_for_selector("#launch",state="detached")
+    p.locator('[data-a="expedition"]').click()
     p.locator('.welcome-actions [data-a="close"]').tap()
     ev=p.evaluate
     ev("muted=true;document.fonts.ready")

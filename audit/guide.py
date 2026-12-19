@@ -8,6 +8,8 @@ with sync_playwright() as pw:
  p.add_init_script("localStorage.setItem('godfall-prologue','seen')")
  p.on("pageerror",lambda e: print(e))
  p.goto((base/'index.html').as_uri())
+ p.wait_for_selector("#launch",state="detached")
+ p.locator('[data-a="expedition"]').click()
  p.locator('.welcome-actions [data-a="close"]').click()
  ev=p.evaluate
  ev("if(!arena.enabled)arena.toggle();muted=true;launch(21,true,{rules:3});handle('read-0');handle('read-0');document.fonts.ready.then(()=>true)")

@@ -11,6 +11,8 @@ with sync_playwright() as pw:
   errors=[]
   p.on("pageerror",lambda e: errors.append(str(e)))
   p.goto((base.parent/"index.html").as_uri())
+  p.wait_for_selector("#launch",state="detached")
+  p.locator('[data-a="expedition"]').click()
   p.locator('.welcome-actions [data-a="close"]').click()
   ev=p.evaluate
   def tap(key):

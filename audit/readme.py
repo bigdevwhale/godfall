@@ -14,6 +14,8 @@ with sync_playwright() as pw:
     errors = []
     page.on("pageerror", lambda exc: errors.append(str(exc)))
     page.goto((root / "index.html").as_uri())
+    page.wait_for_selector("#launch",state="detached")
+    page.locator('[data-a="expedition"]').click()
     page.locator(".welcome-actions .secondary").tap()
     ev = page.evaluate
     ev("muted=true;document.fonts.ready.then(()=>true)")

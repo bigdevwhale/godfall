@@ -6,6 +6,20 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [0.9.0] - 2026-12-19
+
+- **New single-player CCG mode: «Книга имён».** Choose one of 6 classes, build a 12-card deck from 111 cards across 9 schools, and follow a branching story through 5 volumes, 40 chapters, 60 encounters, 3 secret bosses, and post-game trials.
+- **New mode entry art.** Replaced the sprite-sheet frame on the mode selector with a dedicated illustrated cover (`assets/book-entry.png`) featuring the three suits, the open Book of Names, the wax-sealed letter, and the black eclipse.
+- **Rebalanced deck schools.** Buffed Alchemy (added creatures to the recipe and boosted mixture damage to 6), Curses (+2 shield on cast), Blood Pact (+2 shield with the first Fire card), Madness (runes boosted to 10 damage / 10 shield), and Sacred Order (+4 shield on guard).
+- **Clearer rules and chapter tips.** Split the «Книга имён» rules book into 4 scannable tabs with icon medallions (Start, Lanes, Combos, Later) and condensed chapter-screen modifiers.
+- **Upgraded enemy & unit dossiers.** Redesigned inspection screens in both modes with role-tinted double-gold frames, live HP bars, status pills, card chips, and clickable inspection of every card in the enemy's hand, deck, and discard pile.
+
+<!-- tg
+Вышел Godfall 0.9.0 — добавлен одиночный сюжетный режим ККИ «Книга имён»: 5 томов, 40 глав, 111 карт, 6 классов, 9 школ колод и испытания после финала.
+Обновлена обложка входа в ККИ, выровнен баланс слабых школ («Алхимия», «Проклятия», «Кровавый договор», «Безумие», «Священный орден»).
+Переработана книга правил (4 вкладки с иконками) и досье врагов в обоих режимах: теперь можно подробно смотреть каждую карту в руке, колоде и сбросе противника.
+-->
+
 ## [0.8.1] - 2026-12-17
 
 - **Larger battlefield on phones.** The 2D board uses more of the screen, with larger portraits and clearer attack and health numbers. The 3D camera brings the back row closer in portrait mode.

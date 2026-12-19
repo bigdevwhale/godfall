@@ -14,6 +14,8 @@ with sync_playwright() as pw:
     def click(a):
         page.locator('[data-a="'+a+'"]').first.click(timeout=2500)
     ev=page.evaluate
+    page.wait_for_selector("#launch",state="detached")
+    page.locator('[data-a="expedition"]').click()
     page.locator('.welcome-actions [data-a="close"]').click()
     ev("Date.now=()=>21")
     assert ev("getComputedStyle(document.querySelector('h1')).backgroundImage.startsWith('url(')")
@@ -141,6 +143,7 @@ with sync_playwright() as pw:
     assert ev('JSON.stringify(R)')==state
     click("menu")
     click("home")
+    click("expedition")
     click("oaths")
     click("oath-0")
     click("hero-2")
@@ -154,6 +157,7 @@ with sync_playwright() as pw:
         if seed!=20:
             ev(f"Date.now=()=>{seed}")
             click("home")
+            click("expedition")
             click("new")
         result=ev("""async ()=>{
         function click(id){

@@ -11,6 +11,8 @@ with sync_playwright() as pw:
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto((Path(sys.argv[1]).resolve() if len(sys.argv)>1 else base/"index.html").as_uri())
+    page.wait_for_selector("#launch",state="detached")
+    page.locator('[data-a="expedition"]').click()
     page.locator('.welcome-actions [data-a="close"]').click()
     ev = page.evaluate
     assert ev("""async()=>{

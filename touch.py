@@ -55,6 +55,8 @@ with sync_playwright() as pw:
         tap('fieldzoom')
         assert cell.bounding_box()['width']==size
         assert ev("JSON.stringify([R,selection])")==before
+    page.wait_for_selector("#launch",state="detached")
+    page.locator('[data-a="expedition"]').click()
     page.locator('.welcome-actions [data-a="close"]').tap()
     tap('page-1')
     tap('hero-5')

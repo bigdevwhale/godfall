@@ -199,7 +199,7 @@ async function licences(){
 let incoming;
 function backupMenu(){
   incoming=null;
-  hallPage("Сохранения","<p>"+(save?savedPlace():"Нет активного похода")+" · Записей в летописи "+library.runs.length+"</p><p>Файл содержит поход, открытия, летопись и настройки. Для переноса на другое устройство сохраните файл и откройте его в игре. Выберите место, которому доверяете.</p>"+row([primary("export","Сохранить файл"),btn("import","Открыть файл","secondary")]));
+  hallPage("Сохранения","<p>"+(save?savedPlace():"Нет активного похода")+" · Записей в летописи "+library.runs.length+"</p><p>Файл содержит поход, Книгу имён, открытия, летопись и настройки. Для переноса на другое устройство сохраните файл и откройте его в игре. Выберите место, которому доверяете.</p>"+row([primary("export","Сохранить файл"),btn("import","Открыть файл","secondary")]));
 }
 function backupData(){
   return {version:1,game:"Godfall",run:save,undo:savedUndo,gods:unlocked,library,options:{prefs:preferences,depth:arena.enabled,muted}};
@@ -236,6 +236,7 @@ function checkState(s){
   const l=s.library;
   check(array(l.cycle,i=>idx(i,mysteries))&&array(l.runs,e=>idx(e.h,heroes)&&history(e.tale)));
   if(l.school!=null)check(idx(l.school,traditions));
+  if(l.book!=null)check(duels.valid(l.book));
   if(l.training!=null)check(array(l.training,h=>idx(h,heroes)));
   if(l.records){
     if(l.records.mastery!=null)check(array(l.records.mastery,n=>Number.isInteger(n)&&n>=0&&n<=3)&&l.records.mastery.length===heroes.length);
@@ -293,7 +294,7 @@ function fileResult(data){
   try{
     incoming=parseBackup(data.text);
     const a=incoming.run;
-    showModal("Заменить данные?","<p>В файле · "+(a?heroes[a.h].name+" · земля "+(a.act+1):"нет активного похода")+". Записей · "+incoming.library.runs.length+".</p><p>Текущий поход, летопись, настройки и открытия будут заменены. Сначала сохраните их в отдельный файл.</p>"+row([btn("transfer","Отмена","secondary"),primary("restore","Заменить")]));
+    showModal("Заменить данные?","<p>В файле · "+(a?heroes[a.h].name+" · земля "+(a.act+1):"нет активного похода")+". Записей · "+incoming.library.runs.length+".</p><p>Текущий поход, Книга имён, летопись, настройки и открытия будут заменены. Сначала сохраните их в отдельный файл.</p>"+row([btn("transfer","Отмена","secondary"),primary("restore","Заменить")]));
   }catch{
     incoming=null;
     showModal("Данные не изменены","<p>Не удалось прочитать или записать файл. Проверьте формат Godfall JSON, доступ и свободное место.</p>"+btn("transfer","Назад","secondary"));
