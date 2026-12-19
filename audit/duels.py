@@ -38,7 +38,7 @@ with sync_playwright() as pw:
         assert card.locator(".field-skill").inner_text()
 
     page.wait_for_selector("#launch",state="detached")
-    assert page.locator(".mode-card").count()==2
+    assert page.locator(".mode-card").count()==3
     click("expedition")
     ev("launch(123)")
     expedition = ev("JSON.stringify(save)")

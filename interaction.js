@@ -200,6 +200,7 @@ window.godfallBack = () => {
   if(lesson){if(!busy)pauseLesson();return true;}
   if (screen === "home") {if(pickingMode)return false;handle("modes");return true;}
   if (screen === "book") { handle("ccg-back"); return true; }
+  if (screen === "field") { if(!fieldMode.busy)handle("fd-back"); return true; }
   if (!busy) handle(screen === "battle" && (selection.skill || selection.swap || selection.card != null) ? "reset" : "menu");
   return true;
 };

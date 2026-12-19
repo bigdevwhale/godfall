@@ -15,6 +15,32 @@ const arena = (() => {
     enabled = savedCamera ? savedCamera==="depth" : !matchMedia("(pointer:coarse) and (max-width:950px)").matches;
   } catch {}
   let canvas, c, buttons, paintId, backdrop, textureKey, scene, anim, pending;
+  // The expedition owns the board by default. Another mode can lend its own scene with arena.use().
+  let source = null;
+  const S = {
+    units: () => source ? source.units() : B.units,
+    terrain: () => source ? source.terrain() : B.terrain,
+    shadows: () => source ? [] : B.shadows,
+    at: (p) => source ? source.units().find((u) => u.hp > 0 && u.p === p) : at(p),
+    tile: (p) => source ? source.terrain()[p] : tile(p),
+    land: () => source ? source.land() : land(),
+    byId: (id) => source ? source.units()[id] : byId(id),
+    alive: () => source ? source.units().filter((u) => u.hp > 0) : alive(),
+    power: (u) => source ? u.atk : power(u),
+    armor: (u) => source ? 0 : armor(u),
+    reachable: (u, parents) => source ? source.reachable(u, parents) : reachable(u, parents),
+    portrait: (u) => source ? source.portrait(u) : portrait(u),
+    hero: () => source ? source.hero() : R.h,
+    color: () => source ? source.color() : heroes[R.h].color,
+    selected: () => source ? source.selected() : selection.id,
+    busy: () => source ? source.busy() : busy,
+    pred: () => source ? null : pred,
+    effects: () => source ? source.effects() : effects,
+    ground: (p) => ground[S.tile(p)]?.[0] ?? "",
+    scene: () => source ? source.scene() : B,
+    // Borrowed scenes have no turn order to show over enemies.
+    plain: () => !!source,
+  };
   const clip = (n) => Math.min(1, Math.max(0, n)),
     mix = (a, b, t) => a + (b - a) * t;
   function project(X, Y, Z = 0) {
@@ -44,7 +70,7 @@ const arena = (() => {
   function footprint(button, p) {
     const pts = rect(p);
     // Let a click on the visible head pick the figure, without covering the cell centre behind it.
-    if (at(p)) {
+    if (S.at(p)) {
       const [a, b, s] = center(p);
       pts.splice(
         1,
@@ -258,8 +284,8 @@ const arena = (() => {
     }
   }
   function standingPoint(p) {
-    const point = center(p, tile(p) === "altar" ? altarHeight : 0);
-    if (tile(p) === "altar") point[1] -= 0.075 * point[2];
+    const point = center(p, S.tile(p) === "altar" ? altarHeight : 0);
+    if (S.tile(p) === "altar") point[1] -= 0.075 * point[2];
     return point;
   }
   function floorTexture() {
@@ -272,7 +298,7 @@ const arena = (() => {
     c.imageSmoothingQuality = "high";
     for (let p of cells) {
       let face = rect(p, 0.002),
-        kind = tile(p);
+        kind = S.tile(p);
       if (y(p) === 5) {
         const bottom = rect(p, 0.002, -1.2);
         let edge = [face[3], face[2], bottom[2], bottom[3]];
@@ -284,18 +310,18 @@ const arena = (() => {
       const corner = row !== 1 && col !== 1;
       const detail = corner || ["sun", "shade", "mana", "well"].includes(kind);
       if (detail) material(face, "frieze", corner ? 0 : 1, 2);
-      else if (kind === "floor" && (p * 7 + y(p) * 5 + land()) % 11 < 6) {
+      else if (kind === "floor" && (p * 7 + y(p) * 5 + S.land()) % 11 < 6) {
         // Cosmetic variation is deterministic and does not advance the run RNG.
-        const variation = (x(p) * 11 + y(p) * 7 + land() * 5) % 9;
+        const variation = (x(p) * 11 + y(p) * 7 + S.land() * 5) % 9;
         material(face, "paving", variation, 3);
       } else material(face, "masonry", row * 3 + col, 3);
-      poly(face, ["#bd683610", "#526e3b18", "#45477511", "#bb965425","#bd683629","#559be02b"][land()], "#110f1890", 1);
+      poly(face, ["#bd683610", "#526e3b18", "#45477511", "#bb965425","#bd683629","#559be02b"][S.land()], "#110f1890", 1);
       if (p % 2) poly(face, "#0e101c2a");
     }
     for (let p of cells)
-      if (tile(p) !== "floor") {
+      if (S.tile(p) !== "floor") {
         const pt = center(p),
-          k = tile(p);
+          k = S.tile(p);
         if (k === "altar") foundation(p);
         local(pt, () => {
           if (k === "fire") glow(0, 0, 66, "#ff833c99");
@@ -320,8 +346,8 @@ const arena = (() => {
     }
   }
   function prop(p, time) {
-    if (tile(p) === "altar") return altarProps(p, time);
-    let kind = tile(p),
+    if (S.tile(p) === "altar") return altarProps(p, time);
+    let kind = S.tile(p),
       i = props[kind],
       size = propSize[i];
     local(center(p), () => {
@@ -342,22 +368,22 @@ const arena = (() => {
           2,
         );
         c.restore();
-        if (at(p - 9)) c.globalAlpha = 0.56;
+        if (S.at(p - 9)) c.globalAlpha = 0.56;
       }
-      if (at(p)) c.globalAlpha = 0.33;
+      if (S.at(p)) c.globalAlpha = 0.33;
       stamp("shrine", i, 0, 24, size + 6, size, 1);
     });
   }
   // Each actor owns a strip of four original full-body illustrations.
   // Idle, two opposing walking poses and the attack share a baseline and pixel scale.
   function figure(u, phase, stride, swing, recoil, time) {
-    const id = u.hero ? (R.h < 4 ? R.h : 16 + R.h) : u.type >= 26 ? 28 + u.type - 26 : u.type === 23 ? 27 : 4 + u.pic,
+    const id = u.hero ? (S.hero() < 4 ? S.hero() : 16 + S.hero()) : u.type >= 26 ? 28 + u.type - 26 : u.type === 23 ? 27 : 4 + u.pic,
       name = "actors-" + "abcdefgh"[Math.floor(id / 4)];
     const first = (id % 4) * 4;
     const frame = swing > 0.25 ? 3 : stride > 0.15 ? [1, 0, 2, 0][Math.floor((phase / PI) * 1.7) % 4] : 0;
     const box = frames[name][first + frame],
       reference = frames[name][first];
-    const crowded=at(u.p-9) && canvas.clientWidth<600;
+    const crowded=S.at(u.p-9) && canvas.clientWidth<600;
     const size = crowded ? (u.boss ? 87 : 76) : u.boss ? 113 : u.hero ? 98 : 93;
     const scale = size / Math.max(reference[2], reference[3]);
     const w = box[2] * scale,
@@ -375,7 +401,7 @@ const arena = (() => {
     pending = null;
     if (reduced.matches) return;
     const parents = {};
-    if (kind === "walk" || kind === "enemy") reachable(byId(id), parents);
+    if (kind === "walk" || kind === "enemy") S.reachable(S.byId(id), parents);
     pending = {
       rate,
       id,
@@ -383,8 +409,8 @@ const arena = (() => {
       target,
       card,
       parents,
-      old: B.units.map((u) => ({ ...u })),
-      floor: B.terrain.slice(),
+      old: S.units().map((u) => ({ ...u })),
+      floor: S.terrain().slice(),
     };
   }
   function finishAction(area = []) {
@@ -392,7 +418,7 @@ const arena = (() => {
     if (!pending) return 0;
     let e = pending;
     pending = null;
-    const u = byId(e.id),
+    const u = S.byId(e.id),
       v = e.old[e.id];
     if (e.kind === "enemy") e.target = area[0];
     const walk = e.kind === "walk" || e.kind === "enemy";
@@ -412,13 +438,13 @@ const arena = (() => {
     e.magic = e.kind === "cast";
     e.far = e.swing && (e.magic || dist(u.p, e.target) > 1);
     e.contact = e.run + (e.swing ? (e.far ? 320 : 170) : 0);
-    e.fx = effects.slice();
+    e.fx = S.effects().slice();
     e.duration = e.contact + (e.swing || e.fx.length ? 340 : 60);
     if (e.card != null) {
       e.layers = spellFX.plan(e);
       e.duration = e.contact + Math.max(390, ...e.layers.map((a) => a.at + a.life));
     }
-    e.fallen=e.old.filter(w=>w.hp&&!byId(w.id)?.hp);
+    e.fallen=e.old.filter(w=>w.hp&&!S.byId(w.id)?.hp);
     if(e.fallen.length)e.duration=Math.max(e.duration,e.contact+440);
     e.start = performance.now();
     anim = e;
@@ -507,7 +533,7 @@ const arena = (() => {
     let { u, show, pt, face, stride, phase, swing, recoil, alpha } = q;
     if (alpha <= 0) return;
     const team = u.foe ? "#f18563" : u.hero ? "#ffdb85" : "#7fd8f2";
-    let active = !busy && u.id === selection.id,
+    let active = !S.busy() && u.id === S.selected(),
       spent = u.used && u.moved;
     local(pt, () => {
       c.globalAlpha = alpha;
@@ -540,21 +566,22 @@ const arena = (() => {
     c.save();
     c.translate(pt[0], pt[1] + pt[2] * 0.19);
     c.scale(clip(pt[2] / 100) * 0.3 + 0.74, clip(pt[2] / 100) * 0.3 + 0.74);
+    const pred=S.pred();
     let lost = pred && pred.health[u.id] != null ? u.hp - pred.health[u.id] : 0;
-    badge(-27, 0, power(show), "#76532c", size);
+    badge(-27, 0, S.power(show), "#76532c", size);
     badge(26, 0, show.hp, "#912e26", size);
-    if (u.foe && (u.stun || u.root || canvas.clientWidth >= 540 || buttons[u.p]?.classList.contains("focus")))
+    if (u.foe && !S.plain() && (u.stun || u.root || canvas.clientWidth >= 540 || buttons[u.p]?.classList.contains("focus")))
       badge(27, -43, u.stun ? "×" : u.root ? "⊥" : u.order, "#1a4a65", size * 0.8);
-    if (show.shield || armor(show)) badge(-27, -32, show.shield + armor(show), "#1a4a65", size * 0.86);
-    if (lost > 0) badge(-26, show.shield || armor(show) ? -57 : -36, "−" + lost, "#992128", size * 0.8);
+    if (show.shield || S.armor(show)) badge(-27, -32, show.shield + S.armor(show), "#1a4a65", size * 0.86);
+    if (lost > 0) badge(-26, show.shield || S.armor(show) ? -57 : -36, "−" + lost, "#992128", size * 0.8);
     c.restore();
   }
   function paintAction(elapsed) {
     const e = anim;
     if (!e) return;
-    const u = byId(e.id),
+    const u = S.byId(e.id),
       t = elapsed - e.contact;
-    let hue = e.magic ? heroes[R.h].color : u.foe ? "#ff7445" : "#ffdc83";
+    let hue = e.magic ? S.color() : u.foe ? "#ff7445" : "#ffdc83";
     if (e.swing && !e.layers) {
       let a = center(e.route.at(-1)),
         b = center(e.target);
@@ -649,10 +676,10 @@ const arena = (() => {
       c.restore();
     }
     if (cl.contains("walk"))
-      local(tile(p) === "altar" ? project(x(p) + 0.5, y(p) + 0.7, altarHeight) : point, () =>
+      local(S.tile(p) === "altar" ? project(x(p) + 0.5, y(p) + 0.7, altarHeight) : point, () =>
         stamp("icons", 3, 0, 0, 20, 20),
       );
-    if (B.shadows.includes(p))
+    if (S.shadows().includes(p))
       local(point, () => {
         glow(0, -6, 50, "#a555e9cc");
         c.globalAlpha = 0.68;
@@ -672,9 +699,9 @@ const arena = (() => {
     const hover = buttons.findIndex(
       (b) => b.classList.contains("walk") && b.matches(":hover,:focus-visible"),
     );
-    if (!busy && hover >= 0 && byId(selection.id)?.hp && !anim) {
+    if (!S.busy() && hover >= 0 && S.byId(S.selected())?.hp && !anim) {
       let via = {};
-      reachable(byId(selection.id), via);
+      S.reachable(S.byId(S.selected()), via);
       const route = [center(hover)];
       let p = hover;
       while (via[p] != null) {
@@ -686,9 +713,9 @@ const arena = (() => {
       line(route, "#cbefff", 3);
       c.restore();
     }
-    let objects = B.units.filter((u) => u.hp || anim?.old[u.id]?.hp).map((u) => pose(u, elapsed));
+    let objects = S.units().filter((u) => u.hp || anim?.old[u.id]?.hp).map((u) => pose(u, elapsed));
     for (let p of cells) {
-      let t = tile(p),
+      let t = S.tile(p),
         pt = t === "altar" ? project(x(p) + 0.5, y(p) + 0.26, altarHeight) : center(p);
       if (t !== "floor" && t !== "pit") objects.push({ pt, p, t });
     }
@@ -744,12 +771,12 @@ const arena = (() => {
       const ghost=document.createElement("span");
       ghost.className="falling";
       ghost.setAttribute("aria-hidden","true");
-      ghost.innerHTML=portrait(w);
+      ghost.innerHTML=S.portrait(w);
       cell.append(ghost);
       animate(ghost,[{opacity:.95},{opacity:0,translate:"0 -32%",filter:"sepia(1) brightness(2)"}],
        {delay:action.contact-age,duration:410,fill:"both"}).onfinish=()=>ghost.remove();
     }
-    for (const u of alive()) {
+    for (const u of S.alive()) {
       const node = board.querySelector('[data-piece="' + u.id + '"]');
       if (!node) continue;
       const prev = action.old[u.id];
@@ -818,12 +845,12 @@ const arena = (() => {
     H=portraitView.matches?720:575;
     if (!canvas) {
       const board = document.querySelector(".combat .board");
-      if (board && anim && !enabled && scene === B) {
+      if (board && anim && !enabled && scene === S.scene()) {
         flatPieces(board, anim);
         if (anim.layers) flatEffects(board, anim);
         return;
       }
-      scene = board ? B : null;
+      scene = board ? S.scene() : null;
       anim = null;
       buttons = null;
       c = null;
@@ -831,8 +858,8 @@ const arena = (() => {
     }
     canvas.parentElement.classList.toggle("waiting", !ready);
     if (!ready) { warmUp(); return; }
-    if (scene !== B) {
-      scene = B;
+    if (scene !== S.scene()) {
+      scene = S.scene();
       anim = null;
     }
     const q=preferences.quality;
@@ -846,19 +873,19 @@ const arena = (() => {
     buttons = Array.from(document.querySelectorAll(".arena button"));
     for (let p of cells) {
       let b = buttons[p],
-        u = at(p);
+        u = S.at(p);
       footprint(b, p);
       if(!b.hasAttribute("aria-label"))b.setAttribute(
         "aria-label",
         (u ? u.name + ", " + u.hp + " ОЗ, " : "") +
-          ground[tile(p)][0] +
+          S.ground(p) +
           ", " +
           (x(p) + 1) +
           " × " +
           (y(p) + 1),
       );
     }
-    const key = H + ":" + land() + ":" + B.terrain.join(",");
+    const key = H + ":" + S.land() + ":" + S.terrain().join(",");
     if (textureKey !== key) {
       backdrop = floorTexture();
       textureKey = key;
@@ -885,6 +912,10 @@ const arena = (() => {
       return enabled;
     },
     toggle,
+    use(next) {
+      if (source !== next) anim = pending = null;
+      source = next;
+    },
     warmUp,
     refresh,
     beginAction,

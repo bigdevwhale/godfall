@@ -376,12 +376,15 @@ function modes() {
   const mode=(key,pic,icon,type,name,lead,progress)=>btn(key,
     painting(pic,name)+'<span class="mode-text"><small>'+ic(icon)+' '+type+'</small><strong>'+name+
     '</strong><span>'+lead+'</span><b>'+progress+' '+ic("next")+'</b></span>',"mode-card");
-  root.innerHTML='<section class="home modes"><h1 aria-label="Godfall"></h1><div class="mode-pair">'+
+  root.innerHTML='<section class="home modes"><h1 aria-label="Godfall"></h1><div class="mode-pair mode-trio">'+
     mode("expedition",["world",1],"fight","Тактический поход","Падение богов",
       "Соберите отряд и пробейтесь сквозь три земли к престолу Судьи.","Выбрать героя")+
     mode("bookccg",["book-entry",0],"deck","Сюжетная ККИ","Книга имён",
       "Соберите колоду и верните брата, которого все забыли.",
       s?.battle ? (duels.live(s.battle)?"Продолжить дуэль":"Итог дуэли") : "Выбрать класс")+
+    mode("fieldccg",["road",2],"move","Тактическая ККИ","Хроника рубежа",
+      "Ведите героя и колоду «Книги имён» по клеткам поля и удержите последний рубеж.",
+      library.field?.battle ? "Продолжить бой" : library.field?.cleared ? "Глава "+Math.min(8,library.field.cleared+1) : "Выбрать героя")+
     '</div>'+(save?btn("continue","Продолжить поход · "+savedPlace(),"resume-run"):"")+
     '<div class="mode-footer">'+btn("hall",ic("star")+" Чертог","portal")+
     btn("settings",ic("menu")+" Настройки","portal")+btn("sound",ic(muted?"mute":"sound"),"round","Звук")+'</div></section>';
@@ -1292,6 +1295,8 @@ window.addEventListener("resize", updateStoryJump);
 function render() {
   storySize.disconnect();
   document.body.classList.toggle("playing", screen !== "home");
+  if (screen === "field") return fieldMode.render();
+  arena.use(null);
   if (screen === "book") return nameBook.render();
   bookMotion.score(null);
   if (screen === "home") {
@@ -1383,6 +1388,8 @@ function handle(a, confirmed=false) {
     i = Number(v);
   if(cmd==="retrywrite"){dialog.close();lastCommit="";saveNative();return;}
   if(cmd==="bookccg" && screen==="home")return nameBook.open();
+  if(cmd==="fieldccg" && screen==="home")return fieldMode.open();
+  if(cmd==="fd" && screen==="field")return fieldMode.handle(v,Number(a.split("-")[2]));
   if(cmd==="expedition" && screen==="home"){home();welcome();return;}
   if(cmd==="modes" && screen==="home"){pickingMode=true;render();return;}
   if(cmd==="ccg" && screen==="book")return nameBook.handle(v,Number(a.split("-")[2]));
@@ -1749,6 +1756,8 @@ document.addEventListener("keydown", (e) => {
   if (dialog.open || enlarged?.open || busy || e.repeat || e.altKey || e.ctrlKey) return;
   let cmd;
   if(screen==="book" && e.key==="Escape")cmd="ccg-back";
+  if(screen==="field" && e.key==="Escape")cmd="fd-back";
+  if(screen==="field" && e.code==="Space" && !fieldMode.busy)cmd="fd-end";
   if(lesson && e.key==="Escape"){
     e.preventDefault();
     return selection.card!=null || selection.skill || selection.swap ? handle("reset") : pauseLesson();

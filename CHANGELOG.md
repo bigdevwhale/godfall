@@ -6,6 +6,17 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [0.10.0] - 2026-12-19
+
+- **New mode: «Хроника рубежа».** A tactical CCG: «Книга имён» cards and heroes on the 9×6 board of the expedition, in both the flat and the 3D view. Eight story chapters with three branch choices, two epilogues, card rewards and a separate collection and deck per hero.
+- **Shared arena.** The 3D arena can now draw a board lent by another mode (`arena.use`).
+- **New audit script.** `node audit/field.cjs` plays every chapter with every hero and checks rules and saves.
+
+<!-- tg
+Новый режим «Хроника рубежа»: колода «Книги имён» на клеточном поле тактического похода, в 2D и 3D.
+8 сюжетных глав с развилками и двумя эпилогами, герой сам ходит и бьёт на поле.
+-->
+
 ## [0.9.0] - 2026-12-19
 
 - **New single-player CCG mode: «Книга имён».** Choose one of 6 classes, build a 12-card deck from 111 cards across 9 schools, and follow a branching story through 5 volumes, 40 chapters, 60 encounters, 3 secret bosses, and post-game trials.
