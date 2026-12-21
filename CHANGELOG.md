@@ -6,6 +6,19 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [0.11.0] - 2026-12-21
+
+- Expanded «Хроника рубежа» to 32 chapters across four acts. Previous chapter progress, choices and decks carry over.
+- Added 36 tactical cards, three legendary creatures, six talent trees, three difficulty levels and seven mission types.
+- Added phased bosses, challenges and endless defense. The board now supports spell ranges, cover, flanking, reactions, portals, fog and destructible barriers.
+- Added attack previews, movement undo, threat highlighting and faster opponent turns. Added rule and mobile browser tests.
+
+<!-- tg
+«Хроника рубежа» выросла до 32 глав. После прежнего финала можно сразу начать второй акт.
+36 тактических карт, три легенды, таланты героев и семь типов заданий.
+Сразитесь с тайными боссами и проверьте, сколько волн выдержит маяк.
+-->
+
 ## [0.10.0] - 2026-12-19
 
 - **New mode: «Хроника рубежа».** A tactical CCG: «Книга имён» cards and heroes on the 9×6 board of the expedition, in both the flat and the 3D view. Eight story chapters with three branch choices, two epilogues, card rewards and a separate collection and deck per hero.

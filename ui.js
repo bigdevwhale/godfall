@@ -384,7 +384,7 @@ function modes() {
       s?.battle ? (duels.live(s.battle)?"Продолжить дуэль":"Итог дуэли") : "Выбрать класс")+
     mode("fieldccg",["road",2],"move","Тактическая ККИ","Хроника рубежа",
       "Ведите героя и колоду «Книги имён» по клеткам поля и удержите последний рубеж.",
-      library.field?.battle ? "Продолжить бой" : library.field?.cleared ? "Глава "+Math.min(8,library.field.cleared+1) : "Выбрать героя")+
+      library.field?.battle ? "Продолжить бой" : library.field?.cleared ? "Глава "+Math.min(fieldStory.chapters.length,library.field.cleared+1) : "Выбрать героя")+
     '</div>'+(save?btn("continue","Продолжить поход · "+savedPlace(),"resume-run"):"")+
     '<div class="mode-footer">'+btn("hall",ic("star")+" Чертог","portal")+
     btn("settings",ic("menu")+" Настройки","portal")+btn("sound",ic(muted?"mute":"sound"),"round","Звук")+'</div></section>';

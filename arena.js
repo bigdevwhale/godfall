@@ -350,6 +350,15 @@ const arena = (() => {
     let kind = S.tile(p),
       i = props[kind],
       size = propSize[i];
+    if(i==null && source?.tileLabel){
+      local(center(p),()=>{
+        const tint={mist:"#c6e5fa",bog:"#b6d681",height:"#fff2bb",portal:"#d1a7ff",fragile:"#e8ad77",void:"#221629"}[kind];
+        glow(0,-4,45,tint+"88");
+        c.font="bold 38px sans-serif";
+        c.textAlign="center";c.fillStyle=tint;c.fillText(source.tileLabel(kind),0,8);
+      });
+      return;
+    }
     local(center(p), () => {
       if (kind === "fire") glow(0, -4, 40 + 6 * Math.sin(time * 0.006 + p), "#ff732878");
       if (kind === "mana") c.translate(0, -3 + Math.sin(time * 0.003) * 4);
@@ -436,6 +445,7 @@ const arena = (() => {
     e.run = (e.route.length - 1) * 205;
     e.swing = e.kind !== "walk" && e.target != null;
     e.magic = e.kind === "cast";
+    e.warp = !!source?.warp?.();
     e.far = e.swing && (e.magic || dist(u.p, e.target) > 1);
     e.contact = e.run + (e.swing ? (e.far ? 320 : 170) : 0);
     e.fx = S.effects().slice();
@@ -483,7 +493,7 @@ const arena = (() => {
         if (e.floor[p] === "ice") stride = 0;
       } else if (old?.hp && old.p !== u.p && (!actor || !e.run)) {
         const a = standingPoint(old.p);
-        if (e.magic && (actor || u.p === e.old[e.id].p)) {
+        if (e.magic && (e.warp || actor || u.p === e.old[e.id].p)) {
           if (age < 0) pt = a;
           alpha = clip(Math.abs(age) / 155);
         } else {
@@ -767,7 +777,7 @@ const arena = (() => {
       return motion;
     };
     for(const w of action.fallen){
-      const cell=board.querySelector('[data-a="cell-'+w.p+'"]');
+      const cell=board.querySelector('[data-a="'+(source?"fd-":"")+'cell-'+w.p+'"]');
       const ghost=document.createElement("span");
       ghost.className="falling";
       ghost.setAttribute("aria-hidden","true");
@@ -775,6 +785,15 @@ const arena = (() => {
       cell.append(ghost);
       animate(ghost,[{opacity:.95},{opacity:0,translate:"0 -32%",filter:"sepia(1) brightness(2)"}],
        {delay:action.contact-age,duration:410,fill:"both"}).onfinish=()=>ghost.remove();
+    }
+    if(source && action.swing && action.far){
+      const p=action.old[action.id].p,q=action.target;
+      const ray=document.createElement("i");
+      ray.className="fd-bolt";
+      board.querySelector('[data-a="fd-cell-'+p+'"]').append(ray);
+      const dx=(x(q)-x(p))*w,dy=(y(q)-y(p))*h;
+      animate(ray,[{translate:"0 0"},{translate:dx/2+"px "+(dy/2-12)+"px"},{translate:dx+"px "+dy+"px"}],
+        {delay:action.contact-age-230,duration:230,fill:"none"}).onfinish=()=>ray.remove();
     }
     for (const u of S.alive()) {
       const node = board.querySelector('[data-piece="' + u.id + '"]');
@@ -793,7 +812,7 @@ const arena = (() => {
           translate: (x(p)-x(u.p))*w + "px " + (y(p)-y(u.p))*h + "px",
         }));
         node.classList.add("moving");
-        const motion = animate(node,frames, actor && action.run ?
+        const motion = animate(node,action.warp?[{opacity:0,filter:"brightness(3)"},{opacity:1}]:frames, actor && action.run ?
           {duration:action.run,delay:-age,easing:"ease-in-out",fill:"backwards"} : options);
         motion.onfinish = () => node.classList.remove("moving");
       }

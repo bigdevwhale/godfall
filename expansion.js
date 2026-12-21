@@ -237,6 +237,7 @@ function checkState(s){
   check(array(l.cycle,i=>idx(i,mysteries))&&array(l.runs,e=>idx(e.h,heroes)&&history(e.tale)));
   if(l.school!=null)check(idx(l.school,traditions));
   if(l.book!=null)check(duels.valid(l.book));
+  if(l.field!=null)check(fieldDuel.valid(l.field));
   if(l.training!=null)check(array(l.training,h=>idx(h,heroes)));
   if(l.records){
     if(l.records.mastery!=null)check(array(l.records.mastery,n=>Number.isInteger(n)&&n>=0&&n<=3)&&l.records.mastery.length===heroes.length);

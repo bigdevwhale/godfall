@@ -2,9 +2,16 @@
 
 // «Хроника рубежа»: the screens of the card mode on the tactical field.
 const fieldMode = (() => {
-  const F = fieldDuel, {cards, classes, story} = F;
+  const F = fieldDuel,
+    { cards, classes, story } = F;
   const state = () => library.field;
-  let view = "chapters", chapter = 0, sel = {unit: null, card: null}, busy = false, pick = null, choice = null, inspect = null;
+  let view = "chapters",
+    chapter = 0,
+    sel = { unit: null, card: null },
+    busy = false,
+    pick = null,
+    choice = null,
+    inspect = null;
   const act = (key, text, cls = "nb-button", off = false, tip = "") => btn("fd-" + key, text, cls, tip, off);
   const gold = (key, text, off = false) => act(key, text, "primary", off);
   const heroName = (i) => heroes[classes[i].hero].name;
@@ -20,10 +27,15 @@ const fieldMode = (() => {
       toast("Не удалось прочитать «Хронику рубежа». Начата новая хроника.");
       library.field = F.fresh();
     }
-    const s = state();
+    const s = F.upgrade(state());
+    if (s.battle?.phase === "enemy" && F.live(s.battle)) {
+      while (F.enemyStep(s.battle)) {}
+      save();
+    }
     chapter = s.battle?.n ?? Math.min(s.cleared, story.chapters.length - 1);
     view = s.battle ? "battle" : s.picked || s.cleared ? "chapters" : "roster";
-    sel = {unit: null, card: null};
+    pick = choice = null;
+    reset();
     busy = false;
     screen = "field";
     render();
@@ -31,12 +43,24 @@ const fieldMode = (() => {
 
   // Card text uses the same symbols as «Книга имён».
   function effect(e) {
-    return [
-      e.hit && e.hit + " урона", (e.block || e.chill) && "щит " + ((e.block || 0) + (e.chill || 0)), e.heal && "+" + e.heal + " ОЗ",
-      e.spirit && "+" + e.spirit + " к духу", e.draw && "добор " + e.draw, e.mana && "+" + e.mana + " маны",
-      e.burn && "ожог " + e.burn, e.scorch && "урон за ожог ×" + e.scorch, e.riposte && "удар щитом",
-      e.echo && "урон за дух ×" + e.echo, e.grave && "урон за сброс", e.flame && "Огонь +4 до конца хода",
-    ].filter(Boolean).join(" · ") || "без эффекта";
+    return (
+      [
+        e.hit && e.hit + " урона",
+        (e.block || e.chill) && "щит " + ((e.block || 0) + (e.chill || 0)),
+        e.heal && "+" + e.heal + " ОЗ",
+        e.spirit && "+" + e.spirit + " к духу",
+        e.draw && "добор " + e.draw,
+        e.mana && "+" + e.mana + " маны",
+        e.burn && "ожог " + e.burn,
+        e.scorch && "урон за ожог ×" + e.scorch,
+        e.riposte && "удар щитом",
+        e.echo && "урон за дух ×" + e.echo,
+        e.grave && "урон за сброс",
+        e.flame && "Огонь +4 до конца хода",
+      ]
+        .filter(Boolean)
+        .join(" · ") || "без эффекта"
+    );
   }
   function picture(id) {
     const c = cards[id];
@@ -44,72 +68,332 @@ const fieldMode = (() => {
   }
   function kindText(id) {
     const c = cards[id];
-    if (c.kind !== "unit") return F.kinds[c.kind];
-    const look = F.profile(id), {atk, hp} = duels.summon(id, {chain: []});
-    return "Существо " + atk + "/" + hp + " · шаг " + look.mv + " · дальность " + look.rng;
+    if (c.kind !== "unit")
+      return (
+        F.kinds[c.kind] + (c.aim === "global" ? " · всё поле" : c.aim === "self" ? "" : " · до " + F.castRange(id) + " кл.")
+      );
+    const look = F.profile(id),
+      { atk, hp } = F.stats(id);
+    return (
+      "Существо " + atk + "/" + hp + " · шаг " + look.mv + " · дальность " + (["owl", "scout"].includes(c.op) ? 3 : look.rng)
+    );
   }
   function cardFace(id, b) {
-    const c = cards[id], e = b ? F.power(b, id) : c.base;
-    return '<span class="fd-card nb-s' + c.suit + '">' + panelFrame + picture(id) +
-      '<span class="price">' + ic("mana") + "<strong>" + (b ? F.price(b, id) : c.cost) + "</strong></span>" +
-      "<b>" + c.name + "</b><small>" + suitName(c.suit) + " · " + kindText(id) + "</small>" +
-      '<span class="effect">' + effect(e) + "</span>" +
-      '<span class="fd-bonus">После ' + ["огня", "леса", "тени"][c.after] + ": " + effect(c.bonus) + "</span></span>";
+    const c = cards[id],
+      e = b ? F.power(b, id) : c.base;
+    return (
+      '<span class="fd-card nb-s' +
+      c.suit +
+      '">' +
+      panelFrame +
+      picture(id) +
+      '<span class="price">' +
+      ic("mana") +
+      "<strong>" +
+      (b ? F.price(b, id) : c.cost) +
+      "</strong></span>" +
+      "<b>" +
+      c.name +
+      "</b><small>" +
+      suitName(c.suit) +
+      " · " +
+      kindText(id) +
+      "</small>" +
+      '<span class="effect">' +
+      (c.op ? c.text : effect(e)) +
+      "</span>" +
+      '<span class="fd-bonus">После ' +
+      ["огня", "леса", "тени"][c.after] +
+      ": " +
+      effect(c.bonus) +
+      "</span></span>"
+    );
   }
 
   // ——— Menus ———
   function bar(title) {
-    return '<div class="nb-bar">' + act("back", "‹ " + (view === "chapters" ? "Режимы" : "Назад"), "nb-back") +
-      "<b>" + title + "</b>" + act("rules", ic("menu") + " Правила", "nb-back") + "</div>";
+    return (
+      '<div class="nb-bar">' +
+      act("back", "‹ " + (view === "chapters" ? "Режимы" : "Назад"), "nb-back") +
+      "<b>" +
+      title +
+      "</b>" +
+      act("rules", ic("menu") + " Правила", "nb-back") +
+      "</div>"
+    );
   }
   function roster(s) {
-    return bar("Выберите героя") + '<p class="fd-lead">Колода, умение и характер героя пришли из «Книги имён». На поле герой сам ходит и бьёт. Сменить героя можно между главами.</p>' +
-      '<div class="fd-roster">' + classes.map((c, i) => {
-        const L = F.leaders[i];
-        return act("hero-" + i, likeness(c.hero) + '<span class="fd-info"><b>' + heroName(i) + "</b><small>" + c.title + "</small>" +
-          '<span class="fd-stats">' + stat("heart", c.hp, "Здоровье") + stat("sword", L.atk, "Атака") + stat("move", L.mv, "Шаг") + stat("bow", L.rng, "Дальность") + "</span>" +
-          "<span>" + c.trait + "</span><span><b>" + c.skill + ".</b> " + c.tip + "</span></span>", "nb-button fd-hero" + (i === s.active ? " chosen" : ""));
-      }).join("") + "</div>";
+    return (
+      bar("Выберите героя") +
+      '<p class="fd-lead">Колода, умение и характер героя пришли из «Книги имён». На поле герой сам ходит и бьёт. Сменить героя можно между главами.</p>' +
+      '<div class="fd-roster">' +
+      classes
+        .map((c, i) => {
+          const L = F.leaders[i];
+          return act(
+            "hero-" + i,
+            likeness(c.hero) +
+              '<span class="fd-info"><b>' +
+              heroName(i) +
+              "</b><small>" +
+              c.title +
+              "</small>" +
+              '<span class="fd-stats">' +
+              stat("heart", c.hp, "Здоровье") +
+              stat("sword", L.atk, "Атака") +
+              stat("move", L.mv, "Шаг") +
+              stat("bow", L.rng, "Дальность") +
+              "</span>" +
+              "<span>" +
+              F.kit.roles[i].join(" · ") +
+              "</span><span>" +
+              c.trait +
+              "</span><span><b>" +
+              c.skill +
+              ".</b> " +
+              c.tip +
+              "</span></span>",
+            "nb-button fd-hero" + (i === s.active ? " chosen" : ""),
+          );
+        })
+        .join("") +
+      "</div>"
+    );
   }
+  const levelNames = ["Ученик", "Тактик", "Стратег"];
   function chapters(s) {
-    const c = F.page(s, chapter), cleared = chapter < s.cleared;
-    const list = story.chapters.map((_, n) => {
-      const p = F.page(s, n), open = n <= s.cleared && n < story.chapters.length;
-      return act("chapter-" + n, '<em>' + (n + 1) + "</em><span>" + (open ? p.title : "Глава скрыта") + "</span>" + (n < s.cleared ? ic("check") : ""),
-        "nb-button fd-step" + (n === chapter ? " current" : ""), !open);
-    }).join("");
+    const c = F.page(s, chapter),
+      cleared = chapter < s.cleared,
+      b = s.battle;
+    const a = Math.floor(chapter / 8);
+    const list = story.chapters
+      .map((_, n) => {
+        if (Math.floor(n / 8) !== a) return "";
+        const p = F.page(s, n),
+          open = n <= s.cleared;
+        return act(
+          "chapter-" + n,
+          "<em>" +
+            (n + 1) +
+            "</em><span>" +
+            (open ? p.title : "Глава скрыта") +
+            "</span>" +
+            (n < s.cleared ? ic("check") : ""),
+          "nb-button fd-step" + (n === chapter ? " current" : ""),
+          !open,
+        );
+      })
+      .join("");
+    const tabs = story.acts
+      .map((name, i) =>
+        act(
+          "act-" + i,
+          ["I", "II", "III", "IV"][i] + " · " + name,
+          "nb-button" + (i === a ? " chosen" : ""),
+          i * 8 > s.cleared,
+        ),
+      )
+      .join("");
+    const epilogue =
+      chapter === 7 && cleared
+        ? story.endings[s.choices[5] ?? 0]
+        : chapter === 31 && s.done
+          ? story.finales[s.choices[28] ?? 0]
+          : null;
     const deck = s.decks[s.active];
-    const ending = s.done ? '<div class="fd-ending"><h3>Эпилог</h3><p>' + story.endings[s.choices[5] ?? 0] + "</p></div>" : "";
-    return bar("Хроника рубежа") + '<div class="fd-chapters"><nav class="fd-steps">' + list + "</nav>" +
-      '<article class="fd-page">' + painting(c.art, c.title) + '<div class="fd-text"><small>Глава ' + (chapter + 1) + (cleared ? " · пройдена" : "") + "</small><h3>" + c.title + "</h3>" +
-      "<p>" + c.intro + "</p>" + '<p class="fd-foe">' + art(c.pic) + "<span><b>" + c.foe + "</b><small>" + ic("heart") + c.hp + " " + ic("sword") + c.atk + " " + ic("move") + c.mv + " " + ic("bow") + c.rng +
-      (c.roam ? " · выходит в бой" : " · держит знамя") + "</small></span></p>" + '<p class="fd-tip">' + c.tip + "</p>" + ending + "</div>" +
-      '<div class="fd-actions">' + gold("start", "В бой " + ic("next"), deck.length !== F.size) +
-      act("deck", ic("deck") + " Колода " + deck.length + "/" + F.size) + act("heroes", likeness(classes[s.active].hero) + " " + heroName(s.active), "nb-button fd-who") + "</div></article></div>";
+    const actions = b
+      ? gold("start", "Вернуться · " + F.info(b).title) + act("abandon", "Покинуть бой")
+      : gold("start", "В бой " + ic("next"), deck.length !== F.size) +
+        act("deck", ic("deck") + " Колода " + deck.length + "/12") +
+        act("heroes", likeness(classes[s.active].hero) + " " + heroName(s.active), "nb-button fd-who") +
+        act("talents", "Таланты") +
+        act("extra", "Испытания") +
+        act("level", "Сложность · " + levelNames[s.difficulty]);
+    return (
+      bar("Хроника рубежа") +
+      '<div class="fd-acts">' +
+      tabs +
+      '</div><div class="fd-chapters"><nav class="fd-steps">' +
+      list +
+      '</nav><article class="fd-page">' +
+      painting(c.art, c.title) +
+      '<div class="fd-text"><small>Глава ' +
+      (chapter + 1) +
+      (cleared ? " · пройдена" : "") +
+      "</small><h3>" +
+      c.title +
+      "</h3><p>" +
+      c.intro +
+      '</p><p class="fd-foe">' +
+      art(c.pic) +
+      "<span><b>" +
+      c.foe +
+      "</b><small>" +
+      ic("heart") +
+      c.hp +
+      " " +
+      ic("sword") +
+      c.atk +
+      " " +
+      ic("move") +
+      c.mv +
+      " " +
+      ic("bow") +
+      c.rng +
+      "</small></span></p>" +
+      '<p class="fd-tip">' +
+      (c.boss ? story.bosses[a][1] : c.tip) +
+      "</p>" +
+      (epilogue ? '<div class="fd-ending"><h3>Эпилог</h3>' + epilogue + "</div>" : "") +
+      '</div><div class="fd-actions">' +
+      actions +
+      "</div></article></div>"
+    );
+  }
+  function talents(s) {
+    const role = s.active,
+      perks = s.talents[role];
+    return (
+      bar(heroName(role)) +
+      '<p class="fd-lead">' +
+      F.kit.roles[role].join(" · ") +
+      "</p>" +
+      [2, 6, 12]
+        .map(
+          (n, j) =>
+            "<h3>" +
+            (j + 1) +
+            " круг · " +
+            (s.cleared < n ? "после главы " + n : "выберите один талант") +
+            "</h3>" +
+            '<div class="fd-choice">' +
+            [j * 2, j * 2 + 1]
+              .map((i) =>
+                act("train-" + i, F.kit.talents[role][i], "nb-button" + (perks[j] === i ? " chosen" : ""), s.cleared < n),
+              )
+              .join("") +
+            "</div>",
+        )
+        .join("") +
+      "<p>Между боями выбор можно поменять бесплатно. У каждого героя свой набор талантов.</p>"
+    );
+  }
+  function trials(s) {
+    return (
+      bar("Испытания") +
+      '<div class="fd-roster">' +
+      story.extras
+        .map((c, i) => {
+          const locked = c.unlock > s.cleared;
+          const title = i < 3 ? "Тайный босс" : i === 6 ? "Оборона" : "Испытание";
+          return act(
+            "trial-" + i,
+            art(c.pic) +
+              '<span class="fd-info"><small>' +
+              title +
+              (s.records.includes(i) ? " · пройдено" : "") +
+              "</small><b>" +
+              (locked ? "После главы " + c.unlock : c.title) +
+              "</b>" +
+              (locked ? "" : story.goals[c.goal] + " " + (c.boss ? story.bosses[c.phase][1] : c.limit || "")) +
+              "<small>" +
+              (i < 3 ? "Легенда · " + cards[147 + i].name : i === 6 ? "Рекорд · " + s.best + " ходов" : "") +
+              "</small></span>",
+            "nb-button fd-hero",
+            locked || s.decks[s.active].length !== 12,
+          );
+        })
+        .join("") +
+      "</div>" +
+      (s.decks[s.active].length !== 12 ? "<p>Для боя нужно 12 карт.</p>" : "")
+    );
   }
   function deckView(s) {
     const d = s.decks[s.active];
     const all = cards.map((_, id) => id).filter((id) => F.available(s, id));
-    return bar("Колода · " + heroName(s.active)) +
-      '<p class="fd-lead">Нажмите карту в колоде, чтобы убрать её, и карту из коллекции, чтобы добавить. Нужно ' + F.size + " карт, не больше двух копий.</p>" +
-      "<h3>В колоде " + d.length + " / " + F.size + '</h3><div class="fd-grid">' +
-      d.slice().sort((a, b) => cards[a].cost - cards[b].cost || a - b).map((id) => act("remove-" + id, cardFace(id), "fd-pick")).join("") + "</div>" +
-      '<h3>Коллекция</h3><div class="fd-grid">' + all.map((id) => {
-        const n = F.count(d, id), full = n >= F.cap(id) || d.length >= F.size;
-        return act("add-" + id, cardFace(id) + "<i>" + n + "/" + F.cap(id) + "</i>", "fd-pick" + (n ? " owned" : ""), full);
-      }).join("") + "</div>";
+    return (
+      bar("Колода · " + heroName(s.active)) +
+      '<p class="fd-lead">Нажмите карту в колоде, чтобы убрать её, и карту из коллекции, чтобы добавить. Нужно ' +
+      F.size +
+      " карт, не больше двух копий.</p>" +
+      "<h3>В колоде " +
+      d.length +
+      " / " +
+      F.size +
+      '</h3><div class="fd-grid">' +
+      d
+        .slice()
+        .sort((a, b) => cards[a].cost - cards[b].cost || a - b)
+        .map((id) => act("remove-" + id, cardFace(id), "fd-pick"))
+        .join("") +
+      "</div>" +
+      '<h3>Коллекция</h3><div class="fd-grid">' +
+      all
+        .map((id) => {
+          const n = F.count(d, id),
+            full = n >= F.cap(id) || d.length >= F.size;
+          return act(
+            "add-" + id,
+            cardFace(id) + "<i>" + n + "/" + F.cap(id) + "</i>",
+            "fd-pick" + (n ? " owned" : ""),
+            full,
+          );
+        })
+        .join("") +
+      "</div>"
+    );
   }
   function rules() {
-    showModal("Правила · Хроника рубежа",
-      "<p><b>Цель.</b> Сразите вражеского героя. Если падёт ваш герой, главу можно переиграть.</p>" +
-      "<p><b>Ход.</b> В начале хода мана восстанавливается: 3 на первом ходу, затем на 1 больше, до 5. Вы добираете до трёх карт, в руке помещается пять. Четвёртая и следующие карты хода стоят на 1 больше.</p>" +
-      "<p><b>Существа.</b> Выберите карту и свободную клетку в первых двух столбцах или рядом с героем. Существо вступает в бой со следующего хода. Огонь ходит на 2 клетки, Лес на 1 и крепче, Тень стреляет на 2 клетки.</p>" +
-      "<p><b>Шаг и удар.</b> Выберите своего бойца: бирюзовые клетки — шаг, красные — удар. Каждый боец делает шаг и удар раз за ход. После удара ходить нельзя. Если вы стоите в досягаемости цели, она отвечает ударом.</p>" +
-      "<p><b>Чары.</b> Урон чар выбирает любую вражескую цель. Щит, лечение и мана достаются герою. Дух и проклятия бьют вражеского героя в конце каждого вашего хода, ожог слабеет на 1 за ход. Артефакт даёт 2 щита в конце хода, ловушка снижает сильный удар по герою на 3 и ранит нападающего.</p>" +
-      "<p><b>Связки.</b> Как в «Книге имён»: карта после нужной масти получает бонус, первые три карты хода складываются в тройку, у героя есть черта и одно умение на бой.</p>" +
-      "<p><b>Поле.</b> Стены не пропускают. Горящая плита ранит бойца, который заканчивает на ней ход. Герой на плите маны получает 1 лишнюю ману в начале хода.</p>");
+    const b = battle();
+    showModal(
+      "Хроника рубежа",
+      (b
+        ? "<h3>" + F.info(b).title + "</h3><p>" + objective(b) + "</p><p>" + F.kit.roles[b.role].join(" · ") + "</p>"
+        : "") +
+        "<p><b>Ход.</b> Начните с 3 маны. Каждый ход запас растёт до 5, в руку приходят до трёх карт. Четвёртая и последующие карты стоят на 1 больше. Удерживайте карту для подробностей. Раз в ход можно обменять карту.</p>" +
+        "<p><b>Связки.</b> Предыдущая масть даёт бонус. Первые три карты образуют заклинание. Умение героя доступно раз за бой. Дух и проклятия вместе наносят до 5 урона в конце хода герою в пределах 4 клеток или ближайшему врагу. Ожог слабеет на 1.</p>" +
+        "<p><b>Призыв.</b> Ставьте бойцов в первых двух столбцах или рядом с героем. Урон при призыве достаётся ближайшей видимой цели в пределах 3 клеток. Существо вступит в бой со следующего хода.</p>" +
+        "<p><b>Манёвр.</b> Выберите бойца, затем клетку. Второе касание подтверждает путь или атаку. После удара обычный шаг недоступен. Цель в пределах своей дальности ответит. При выходе из ближнего боя враг может ударить вдогонку один раз за раунд. Союзник с противоположной стороны цели даёт +1 к удару.</p>" +
+        "<p><b>Защита.</b> Каждый сосед героя уменьшает урон чар на 20%, всего до 60% с округлением урона вверх. Защитник перехватывает одиночный удар. Пробивание обходит щит. Ловушка срезает 3 с удара от 4 и отвечает на 2. Артефакт даёт 2 щита.</p>" +
+        "<p><b>Состояния.</b> Скрытую цель видно только вблизи до её атаки. Корни отнимают шаг, оглушение лишает атаки на ход. Касание врага показывает угрозу. Дальность считается по клеткам, включая диагонали.</p>" +
+        Object.values(F.kit.tiles)
+          .map(([name, desc, icon]) => "<p><b>" + icon + " " + name + "</b> · " + desc + "</p>")
+          .join(""),
+    );
   }
-
+  function objective(b) {
+    const c = F.info(b);
+    return (
+      story.goals[b.goal] +
+      (c.limit ? " " + c.limit : "") +
+      (b.boss != null ? " Фаза " + b.stage + " · " + story.bosses[b.boss][1] : "")
+    );
+  }
+  function mission(b) {
+    const token = (t) => b.units.find((u) => u.token === t);
+    switch (b.goal) {
+      case "capture":
+        return "Оба алтаря · " + b.held + "/3";
+      case "defend":
+      case "endless":
+        return (
+          "Маяк " +
+          token("beacon").hp +
+          " ОЗ · " +
+          (b.goal === "endless" ? "Волна " + (1 + Math.floor((b.turn - 1) / 3)) : b.turn + "/7")
+        );
+      case "hunt":
+        return "Гонец " + token("runner").hp + " ОЗ · " + b.turn + "/6";
+      case "escort":
+        return "Повозка " + token("cart").hp + " ОЗ · вправо →";
+      case "escape":
+        return "Герой к правому краю →" + (b.extra === 4 ? " " + b.turn + "/3" : "");
+      case "siege":
+        return "Башни · " + F.alive(b).filter((u) => u.token === "tower").length + "/2";
+      default:
+        return b.boss != null ? F.info(b).foe + " · фаза " + b.stage : F.info(b).title;
+    }
+  }
   // ——— Battle ———
   const battle = () => state().battle;
   const mine = (u) => u && u.side === 0;
@@ -117,17 +401,21 @@ const fieldMode = (() => {
     const out = {};
     if (busy || !F.live(b) || b.phase !== "player") return out;
     if (sel.card != null) {
-      for (const p of F.targets(b, b.sides[0].hand[sel.card])) out[p] = "cast";
+      if (F.price(b, b.sides[0].hand[sel.card]) <= b.sides[0].mana)
+        for (const p of F.targets(b, b.sides[0].hand[sel.card], 0, sel.first)) out[p] = "cast";
       return out;
     }
     const u = b.units[sel.unit];
     if (!mine(u) || u.hp <= 0) return out;
     if (F.canMove(u)) for (const p of F.reach(b, u)) out[p] = "walk";
-    if (F.canAttack(u)) for (const v of F.inRange(b, u)) out[v.p] = "attack";
+    if (F.canAttack(u)) {
+      for (const v of F.inRange(b, u)) out[v.p] = "attack";
+      for (const p of F.cells) if (b.terrain[p] === "fragile" && F.dist(u.p, p) <= F.range(b, u)) out[p] = "attack";
+    }
     return out;
   }
   function land() {
-    return F.page(state(), battle()?.n ?? chapter).land;
+    return battle() ? F.info(battle()).land : F.page(state(), chapter).land;
   }
   function portraitOf(u) {
     return u.hero ? likeness(classes[battle().role].hero) : art(u.pic);
@@ -145,119 +433,444 @@ const fieldMode = (() => {
     busy: () => busy,
     effects: () => battle()?.fx ?? [],
     scene: () => battle(),
+    tileLabel: (t) => F.kit.tiles[t]?.[2],
+    warp: () => !!battle()?.last?.warp,
   };
   function slabOf(p, t) {
-    const col = F.px(p) === 0 ? 0 : F.px(p) === 8 ? 2 : 1, row = F.py(p) === 0 ? 0 : F.py(p) === 5 ? 2 : 1;
-    const corner = row !== 1 && col !== 1, inlay = corner || t === "mana";
+    const col = F.px(p) === 0 ? 0 : F.px(p) === 8 ? 2 : 1,
+      row = F.py(p) === 0 ? 0 : F.py(p) === 5 ? 2 : 1;
+    const corner = row !== 1 && col !== 1,
+      inlay = corner || t === "mana";
     const plain = (p * 7 + F.py(p) * 5 + land()) % 11 < 6;
-    const sheet = inlay ? 4 : plain ? 2 : 3, n = inlay ? 2 : 3;
+    const sheet = inlay ? 4 : plain ? 2 : 3,
+      n = inlay ? 2 : 3;
     const slot = inlay ? (corner ? 0 : 1) : plain ? (11 * F.px(p) + 7 * F.py(p) + 5 * land()) % 9 : row * 3 + col;
-    return `<i class="slab glyph sheet${sheet}" style="background-size:${n * 100}% ${n * 100}%;background-position:${slot % n * 100 / (n - 1)}% ${Math.floor(slot / n) * 100 / (n - 1)}%"></i>`;
+    return `<i class="slab glyph sheet${sheet}" style="background-size:${n * 100}% ${n * 100}%;background-position:${((slot % n) * 100) / (n - 1)}% ${(Math.floor(slot / n) * 100) / (n - 1)}%"></i>`;
   }
   function piece(u) {
-    return '<span data-piece="' + u.id + '" class="unit ' + (u.foe ? "enemy" : u.hero ? "leader" : "ally") + (!u.foe && u.used && u.moved ? " spent" : "") + '">' +
-      portraitOf(u) + '<b class="pow" title="Атака">' + ic("attackMedal") + u.atk + '</b><b class="hp" title="Здоровье">' + ic("healthMedal") + u.hp + "</b>" +
-      (u.shield ? '<small class="ward">' + ic("shield") + u.shield + "</small>" : "") + "</span>";
+    return (
+      '<span data-piece="' +
+      u.id +
+      '" class="unit ' +
+      (u.foe ? "enemy" : u.hero ? "leader" : "ally") +
+      (!u.foe && u.used && u.moved ? " spent" : "") +
+      '">' +
+      portraitOf(u) +
+      '<b class="pow" title="Атака">' +
+      ic("attackMedal") +
+      u.atk +
+      '</b><b class="hp" title="Здоровье">' +
+      ic("healthMedal") +
+      u.hp +
+      "</b>" +
+      (u.shield ? '<small class="ward">' + ic("shield") + u.shield + "</small>" : "") +
+      "</span>"
+    );
+  }
+  function flags(u) {
+    return [
+      u.guard && "Щит",
+      u.banner && "Знамя",
+      u.token && "Цель",
+      u.stunned || u.stun ? "Оглушён" : "",
+      u.rooted || u.root ? "Корни" : "",
+      (u.veil || u.hidden) && "Тень",
+      u.jump && "Прыжок",
+      u.pierce && "Пробой",
+      u.copy && "Копия",
+    ]
+      .filter(Boolean)
+      .join(" · ");
   }
   function cell(b, p, opts) {
-    const u = F.at(b, p), t = b.terrain[p];
-    const cls = "cell " + t + " " + (opts[p] || "") + (u && u.id === sel.unit ? " selected" : "");
-    const label = (u ? u.name + ", атака " + u.atk + ", здоровье " + u.hp + ". " : "") +
-      ({walk: "Можно пройти. ", attack: "Можно атаковать. ", cast: "Можно применить. "}[opts[p]] || "") +
-      (ground[t]?.[0] ?? "") + ", " + (F.px(p) + 1) + " × " + (F.py(p) + 1);
-    return btn("fd-cell-" + p, arena.enabled ? "" : slabOf(p, t) + (t !== "floor" ? ic(t) : "") + (u ? piece(u) : ""), cls, "", false, label);
+    const u = F.at(b, p),
+      t = b.terrain[p],
+      tile = F.kit.tiles[t],
+      grove = b.groves.some((g) => F.dist(g.p, p) <= 1);
+    const zone = sel.path?.includes(p),
+      risk = sel.risk?.includes(p);
+    const route =
+      zone && sel.unit != null && !u && sel.path.length > 1
+        ? '<span class="fd-path">' + sel.path.indexOf(p) + "</span>"
+        : "";
+    const cls = [
+      "cell",
+      t,
+      opts[p],
+      u && u.id === sel.unit && "selected",
+      zone && "aim-zone",
+      sel.point === p && "aim-point",
+      risk && "danger",
+    ]
+      .filter(Boolean)
+      .join(" ");
+    const label =
+      (u ? u.name + ", атака " + u.atk + ", здоровье " + u.hp + ". " + flags(u) + " " : "") +
+      ({ walk: "Можно пройти. ", attack: "Можно атаковать. ", cast: "Можно применить. " }[opts[p]] || "") +
+      (tile?.[0] ?? "") +
+      ", " +
+      (F.px(p) + 1) +
+      " × " +
+      (F.py(p) + 1);
+    const icon =
+      t === "void" || (tile && !["mana", "wall", "fire"].includes(t))
+        ? '<i class="fd-tile">' + tile[2] + "</i>"
+        : tile
+          ? ic(t)
+          : "";
+    const tag = u ? (F.cover(b, u) ? "−" + F.cover(b, u) * 20 + "%" : flags(u).split(" · ")[0]) : "";
+    const badge = tag ? '<small class="fd-tag">' + tag + "</small>" : "";
+    return btn(
+      "fd-cell-" + p,
+      (arena.enabled ? "" : slabOf(p, t) + icon + (u ? piece(u) : "")) +
+        badge +
+        route +
+        (grove ? '<i class="fd-leaf">✤</i>' : ""),
+      cls,
+      label,
+      false,
+      label,
+    );
+  }
+  function hint(b) {
+    if (sel.point != null) {
+      const p = sel.point;
+      if (sel.card != null) return "Применить · " + cards[b.sides[0].hand[sel.card]].name + " ✓";
+      const forecast = F.forecast(b, sel.unit, p);
+      if (forecast) return "Удар −" + forecast[0] + " ОЗ · ответ −" + forecast[1] + " ОЗ ✓";
+      return "Пройти · " + (F.px(p) + 1) + " × " + (F.py(p) + 1) + " ✓";
+    }
+    const u = b.units[sel.unit ?? inspect];
+    if (u) return u.name + " · шаг " + u.mv + " · дальность " + F.range(b, u) + (flags(u) ? " · " + flags(u) : "");
+    if (sel.card != null) {
+      const id = b.sides[0].hand[sel.card];
+      return (
+        cards[id].name +
+        " · " +
+        (F.aim(b, id) === "unit"
+          ? "призыв"
+          : F.aim(b, id) === "global"
+            ? "всё поле"
+            : F.needsTarget(b, id)
+              ? "до " + F.castRange(id) + " кл."
+              : "герой")
+      );
+    }
+    if (b.goal === "duel" && b.turn >= 3 && F.dist(F.lead(b, 0).p, F.lead(b, 1).p) > 4)
+      return "Враг далеко · подведите героя для чар";
+    return mission(b);
   }
   function unitInfo(b, u) {
     if (!u) return "";
     const sideName = u.foe ? "Враг" : "Ваш боец";
     const card = u.card != null ? cards[u.card] : null;
-    return '<div class="fd-unit">' + portraitOf(u) + "<b>" + u.name + "</b><small>" + sideName + (card ? " · " + suitName(card.suit) : u.lead ? " · герой" : "") + "</small>" +
-      '<span class="fd-stats">' + stat("heart", u.hp + "/" + u.max, "Здоровье") + stat("sword", u.atk, "Атака") + stat("move", u.mv, "Шаг") + stat("bow", u.rng, "Дальность") +
-      (u.shield ? stat("shield", u.shield, "Щит") : "") + "</span>" +
-      (!u.foe ? '<span class="fd-flags">' + (u.fresh ? "Вступит в бой со следующего хода" : (u.moved ? "Шаг сделан" : "Шаг доступен") + " · " + (u.used ? "Удар сделан" : "Удар доступен")) + "</span>" : "") +
-      "</div>";
+    return (
+      '<div class="fd-unit">' +
+      portraitOf(u) +
+      "<b>" +
+      u.name +
+      "</b><small>" +
+      sideName +
+      (card ? " · " + suitName(card.suit) : u.lead ? " · герой" : "") +
+      "</small>" +
+      '<span class="fd-stats">' +
+      stat("heart", u.hp + "/" + u.max, "Здоровье") +
+      stat("sword", u.atk, "Атака") +
+      stat("move", u.mv, "Шаг") +
+      stat("bow", u.rng, "Дальность") +
+      (u.shield ? stat("shield", u.shield, "Щит") : "") +
+      "</span>" +
+      (!u.foe
+        ? '<span class="fd-flags">' +
+          (u.fresh
+            ? "Вступит в бой со следующего хода"
+            : (u.moved ? "Шаг сделан" : "Шаг доступен") + " · " + (u.used ? "Удар сделан" : "Удар доступен")) +
+          "</span>"
+        : "") +
+      "</div>"
+    );
   }
   function statusLine(b) {
     if (busy || b.phase !== "player") return "Ход врага";
+    if (sel.point != null) return "Ещё раз для подтверждения";
     if (sel.card != null) {
       const id = b.sides[0].hand[sel.card];
       if (cards[id].kind === "unit") return "Выберите клетку для существа";
-      return F.needsTarget(b, id) ? "Выберите вражескую цель" : "Нажмите «Применить»";
+      if (F.price(b, id) > b.sides[0].mana) return "Только обмен";
+      if (sel.first != null) return "Вторая цель";
+      return F.needsTarget(b, id)
+        ? (F.aim(b, id) === "friend" ? "Союзник" : "Цель") + " · до " + F.castRange(id)
+        : "Применить";
     }
     if (sel.unit != null && mine(b.units[sel.unit])) return "Шаг или удар";
     return "Ваш ход";
   }
   function sidePanel(b, side) {
-    const s = b.sides[side], L = F.lead(b, side);
-    const marks = [s.spirit && ic("star") + " дух " + s.spirit, s.curse && ic("skull") + " проклятие " + s.curse,
-      s.burn && ic("will") + " ожог " + s.burn, s.relic && ic("shield") + " артефакт", s.traps && ic("ice") + " ловушки " + s.traps].filter(Boolean);
-    return "<h3>" + (side ? "Противник" : "Вы") + "</h3>" + '<div class="fd-chief">' + portraitOf(L) + "<span><b>" + L.name + "</b>" +
-      '<span class="fd-life"><i style="width:' + 100 * L.hp / L.max + '%"></i><em>' + L.hp + " / " + L.max + (L.shield ? " · щит " + L.shield : "") + "</em></span></span></div>" +
+    const s = b.sides[side],
+      L = F.lead(b, side);
+    const marks = [
+      s.spirit && ic("star") + " дух " + s.spirit,
+      s.curse && ic("skull") + " проклятие " + s.curse,
+      s.burn && ic("will") + " ожог " + s.burn,
+      s.relic && ic("shield") + " артефакт",
+      s.traps && ic("ice") + " ловушки " + s.traps,
+    ].filter(Boolean);
+    return (
+      "<h3>" +
+      (side ? "Противник" : "Вы") +
+      "</h3>" +
+      '<div class="fd-chief">' +
+      portraitOf(L) +
+      "<span><b>" +
+      L.name +
+      "</b>" +
+      '<span class="fd-life"><i style="width:' +
+      (100 * L.hp) / L.max +
+      '%"></i><em>' +
+      L.hp +
+      " / " +
+      L.max +
+      (L.shield ? " · щит " + L.shield : "") +
+      "</em></span></span></div>" +
       (marks.length ? '<p class="fd-marks">' + marks.join(" · ") + "</p>" : "") +
-      (side ? '<p class="fd-marks">' + ic("deck") + " в руке " + s.hand.length + " · колода " + s.pile.length + "</p>" : "");
+      (side ? '<p class="fd-marks">' + ic("deck") + " в руке " + s.hand.length + " · колода " + s.pile.length + "</p>" : "")
+    );
   }
   function handCard(b, id, j) {
-    const me = b.sides[0], n = F.price(b, id), lit = me.last === cards[id].after;
+    const me = b.sides[0],
+      n = F.price(b, id),
+      lit = me.last === cards[id].after;
     const c = cards[id];
-    return btn("fd-card-" + j, panelFrame + picture(id) + (lit ? '<span class="combo-star" aria-hidden="true">★</span>' : "") +
-      '<span class="price">' + ic("mana") + "<strong>" + n + "</strong></span><b>" + c.name + '</b><span class="effect">' +
-      (c.kind === "unit" ? (({atk, hp}) => ic("sword") + atk + " " + ic("heart") + hp + " · ")(duels.summon(id, {chain: me.chain})) : "") + effect(F.power(b, id)) + "</span>",
-      "card fd-hand c" + cards[id].suit + (j === sel.card ? " picked" : "") + (n > me.mana ? " expensive" : ""), "", false,
-      cards[id].name + " · Мана " + n + ". " + effect(F.power(b, id)), j === sel.card);
+    return btn(
+      "fd-card-" + j,
+      panelFrame +
+        picture(id) +
+        (lit ? '<span class="combo-star" aria-hidden="true">★</span>' : "") +
+        '<span class="price">' +
+        ic("mana") +
+        "<strong>" +
+        n +
+        "</strong></span><b>" +
+        c.name +
+        '</b><span class="effect">' +
+        (c.kind === "unit"
+          ? (({ atk, hp }) => ic("sword") + atk + " " + ic("heart") + hp + " · ")(F.stats(id, me.chain))
+          : "") +
+        (c.op ? c.text : effect(F.power(b, id))) +
+        "</span>",
+      "card fd-hand c" + cards[id].suit + (j === sel.card ? " picked" : "") + (n > me.mana ? " expensive" : ""),
+      "",
+      false,
+      cards[id].name + " · Мана " + n + ". " + (c.op ? c.text : effect(F.power(b, id))),
+      j === sel.card,
+    );
   }
   function duel(s, b) {
-    const c = F.page(s, b.n), opts = options(b), me = b.sides[0];
+    const c = F.info(b),
+      opts = options(b),
+      me = b.sides[0];
     const picked = sel.card != null ? me.hand[sel.card] : null;
     const shown = b.units[sel.unit] ?? (inspect != null ? b.units[inspect] : null);
     const canSkill = !me.used && b.phase === "player" && !busy && F.skill(b);
-    return '<section class="combat fd-combat ' + (arena.enabled ? "depth" : "") + '">' +
-      '<aside class="left c' + classes[b.role].hero % 4 + '">' + panelFrame + sidePanel(b, 0) +
-      '<div class="passive"><b>' + classes[b.role].title + "</b><p>" + classes[b.role].trait + "</p></div>" +
-      btn("fd-skill", "<b>" + classes[b.role].skill + "</b>", "ability", classes[b.role].tip, !canSkill, classes[b.role].skill + ". " + classes[b.role].tip) +
-      '<div class="skill-info"><p>' + (me.used ? "Умение уже использовано в этом бою." : classes[b.role].tip) + "</p></div>" + unitInfo(b, shown) + "</aside>" +
-      '<div class="center"><div class="combathead"><span><b>' + statusLine(b) + "</b><small>Ход " + b.turn + "</small></span>" +
-      act("menu", "‹ Главы", "undo", false, "Вернуться к главам") +
-      '<div class="camera-switch" role="group" aria-label="Вид поля">' + ironFrame +
-      ["2D", "3D"].map((label, i) => {
-        const current = arena.enabled === Boolean(i);
-        return btn(current ? "fd-view" : "fd-camera", label, "camera", i ? "Объёмный вид" : "Вид сверху", current, i ? "Объёмный вид" : "Вид сверху", current);
-      }).join("") + "</div></div>" +
-      '<div class="field-window">' + (arena.enabled ? '<div class="arena"><canvas width="1500" height="862" aria-hidden="true"></canvas>' : '<div class="board">') +
-      Array.from({length: F.cols * F.rows}, (_, p) => cell(b, p, opts)).join("") + "</div></div>" +
-      '<div class="hint" aria-live="polite">' + c.title + " · " + c.foe + "</div></div>" +
-      '<aside class="right">' + panelFrame + sidePanel(b, 1) + '<p class="fd-tip">' + c.tip + "</p>" +
-      '<div class="fd-log">' + b.log.slice(-6).map((t) => "<p>" + t + "</p>").join("") + "</div></aside></section>" +
-      '<div class="bottom"><div class="resources"><div class="pools">' + stat("mana", me.mana, "Мана") + "<span>Мана</span>" + "</div>" +
-      act("swap", '<span class="swap-full">Заменить карту</span><span class="swap-short">Обмен</span>', "replace", me.swapped || sel.card == null || busy, "Сбросить выбранную карту и взять новую. Раз за ход.") +
-      (picked != null && cards[picked].kind !== "unit" && !F.needsTarget(b, picked) ? act("apply", "Применить", "primary", busy) : "") +
-      "<small>" + (me.swapped ? "Замена использована" : "Одна замена за ход") + "</small></div>" +
-      '<div class="hand">' + me.hand.map((id, j) => handCard(b, id, j)).join("") + "</div>" +
-      '<div class="finish">' + act("end", busy ? "Ход врага" : "Конец хода", "primary", busy || b.phase !== "player") +
-      '<small><span class="draw-pile">' + ic("deck") + " Колода " + me.pile.length + '</span><span class="discard-pile">' + ic("swap") + " Сброс " + me.discard.length + "</span></small></div></div>";
+    return (
+      '<section class="combat fd-combat ' +
+      (arena.enabled ? "depth" : "") +
+      '">' +
+      '<aside class="left c' +
+      (classes[b.role].hero % 4) +
+      '">' +
+      panelFrame +
+      sidePanel(b, 0) +
+      '<div class="passive"><b>' +
+      classes[b.role].title +
+      "</b><p>" +
+      classes[b.role].trait +
+      "</p></div>" +
+      btn(
+        "fd-skill",
+        "<b>" + classes[b.role].skill + "</b>",
+        "ability",
+        classes[b.role].tip,
+        !canSkill,
+        classes[b.role].skill + ". " + classes[b.role].tip,
+      ) +
+      '<div class="skill-info"><p>' +
+      (me.used ? "Умение уже использовано в этом бою." : classes[b.role].tip) +
+      "</p></div>" +
+      unitInfo(b, shown) +
+      "</aside>" +
+      '<div class="center"><div class="combathead"><span><b>' +
+      statusLine(b) +
+      "</b><small>Ход " +
+      b.turn +
+      "</small></span>" +
+      act("speed", "×" + s.speed, "turn-speed", false, "Скорость противника") +
+      (b.undo ? act("undo", "↶", "turn-speed", false, "Отменить ходьбу") : "") +
+      act("menu", "‹ Главы", "undo", busy, "Вернуться к главам") +
+      '<div class="camera-switch" role="group" aria-label="Вид поля">' +
+      ironFrame +
+      ["2D", "3D"]
+        .map((label, i) => {
+          const current = arena.enabled === Boolean(i);
+          return btn(
+            current ? "fd-view" : "fd-camera",
+            label,
+            "camera",
+            i ? "Объёмный вид" : "Вид сверху",
+            current,
+            i ? "Объёмный вид" : "Вид сверху",
+            current,
+          );
+        })
+        .join("") +
+      "</div></div>" +
+      '<div class="field-window">' +
+      (arena.enabled
+        ? '<div class="arena"><canvas width="1500" height="862" aria-hidden="true"></canvas>'
+        : '<div class="board">') +
+      Array.from({ length: F.cols * F.rows }, (_, p) => cell(b, p, opts)).join("") +
+      "</div></div>" +
+      act("hint", hint(b), "hint fd-hint", busy, "Прогноз и правила") +
+      "</div>" +
+      '<aside class="right">' +
+      panelFrame +
+      sidePanel(b, 1) +
+      '<p class="fd-tip">' +
+      c.tip +
+      "</p>" +
+      '<div class="fd-log">' +
+      b.log
+        .slice(-6)
+        .map((t) => "<p>" + t + "</p>")
+        .join("") +
+      "</div></aside></section>" +
+      '<div class="bottom"><div class="resources"><div class="pools">' +
+      stat("mana", me.mana, "Мана") +
+      "<span>Мана</span>" +
+      "</div>" +
+      act(
+        "swap",
+        '<span class="swap-full">Заменить карту</span><span class="swap-short">Обмен</span>',
+        "replace",
+        me.swapped || sel.card == null || busy,
+        "Сбросить выбранную карту и взять новую. Раз за ход.",
+      ) +
+      (picked != null && cards[picked].kind !== "unit" && !F.needsTarget(b, picked)
+        ? act("apply", "Применить", "primary", busy || F.price(b, picked) > me.mana)
+        : "") +
+      "<small>" +
+      (me.swapped ? "Замена использована" : "Одна замена за ход") +
+      "</small></div>" +
+      '<div class="hand">' +
+      me.hand.map((id, j) => handCard(b, id, j)).join("") +
+      "</div>" +
+      '<div class="finish">' +
+      act("end", busy ? "Ход врага" : "Конец хода", "primary", busy || b.phase !== "player") +
+      '<small><span class="draw-pile">' +
+      ic("deck") +
+      " Колода " +
+      me.pile.length +
+      '</span><span class="discard-pile">' +
+      ic("swap") +
+      " Сброс " +
+      me.discard.length +
+      "</span></small></div></div>"
+    );
   }
   function result(s, b) {
-    const c = F.page(s, b.n), won = F.lead(b, 1).hp <= 0, first = b.n === s.cleared;
+    const c = F.info(b),
+      won = F.won(b),
+      first = b.extra == null && b.n === s.cleared;
     const offer = won && first ? F.rewards(s, b.n) : [];
-    const base = story.chapters[b.n];
-    const needChoice = won && first && base.choice;
-    const last = b.n === story.chapters.length - 1;
-    const text = won ? (last ? story.endings[s.choices[5] ?? 0] : c.win) : "Ваш герой падает. Рубеж ещё держится: соберитесь с силами и попробуйте снова.";
-    return '<div class="fd-result">' + painting(c.art, c.title) + '<div class="fd-text"><small>Глава ' + (b.n + 1) + "</small><h2>" + (won ? "Победа" : "Поражение") + "</h2><p>" + text + "</p>" +
-      (offer.length ? "<h3>Награда · выберите карту</h3>" + '<div class="fd-grid">' + offer.map((id) => act("reward-" + id, cardFace(id), "fd-pick" + (pick === id ? " chosen" : ""))).join("") + "</div>" : "") +
-      (needChoice ? "<h3>Куда дальше?</h3>" + '<div class="fd-choice">' + base.choice.map((t, i) => act("choice-" + i, t, "nb-button" + (choice === i ? " chosen" : ""))).join("") + "</div>" : "") +
-      '<div class="fd-actions">' + (won ? gold("claim", last ? "Завершить хронику" : "Дальше " + ic("next"), (offer.length && pick == null) || (needChoice && choice == null)) :
-        gold("retry", "Ещё раз") + act("leave", "К главам")) + "</div></div></div>";
+    const needChoice = won && first && c.choice,
+      last = b.extra == null && b.n === 31;
+    const gift = won && b.extra != null && b.extra < 3 && !s.records.includes(b.extra) ? 147 + b.extra : null;
+    const unlock = won && first ? F.gifts[b.n + 6] : null;
+    const ending = b.n === 7 ? story.endings[s.choices[5] ?? 0] : last ? story.finales[s.choices[28] ?? 0] : c.win;
+    const text =
+      b.goal === "endless"
+        ? "Продержались " + (b.turn - 1) + " ходов. Рекорд · " + Math.max(s.best, b.turn - 1)
+        : won
+          ? b.extra != null
+            ? "Испытание пройдено."
+            : ending
+          : "Задача не выполнена. " + objective(b);
+    return (
+      '<div class="fd-result">' +
+      painting(c.art, c.title) +
+      '<div class="fd-text"><small>' +
+      c.title +
+      "</small><h2>" +
+      (won ? "Победа" : b.goal === "endless" ? "Конец обороны" : "Поражение") +
+      "</h2><p>" +
+      text +
+      "</p>" +
+      (gift ? '<h3>Легенда</h3><div class="fd-prize">' + cardFace(gift) + "</div>" : "") +
+      (unlock && !s.owned.includes(unlock)
+        ? '<p class="fd-tip">В коллекцию · ' + cards[unlock].name + " — " + cards[unlock].text + "</p>"
+        : "") +
+      (first && won && [1, 5, 11].includes(b.n)
+        ? '<p class="fd-tip">Открыт новый круг талантов. Выберите талант на экране главы.</p>'
+        : "") +
+      (offer.length
+        ? '<h3>Награда · выберите карту</h3><div class="fd-grid">' +
+          offer.map((id) => act("reward-" + id, cardFace(id), "fd-pick" + (pick === id ? " chosen" : ""))).join("") +
+          "</div>"
+        : "") +
+      (needChoice
+        ? '<h3>Куда дальше?</h3><div class="fd-choice">' +
+          c.choice.map((t, i) => act("choice-" + i, t, "nb-button" + (choice === i ? " chosen" : ""))).join("") +
+          "</div>"
+        : "") +
+      '<div class="fd-actions">' +
+      (won
+        ? gold(
+            "claim",
+            last ? "Завершить хронику" : "Дальше " + ic("next"),
+            (offer.length && pick == null) || (needChoice && choice == null),
+          )
+        : gold("retry", "Ещё раз") + act("leave", "К главам")) +
+      "</div></div></div>"
+    );
   }
-
   function render() {
-    const s = state(), b = s.battle;
+    const s = state(),
+      b = s.battle;
     const fighting = view === "battle" && b && F.live(b);
     arena.use(fighting ? scene : null);
     document.body.classList.add("playing");
-    root.innerHTML = fighting ? duel(s, b) : '<section class="nb fd fd-screen-' + view + '">' +
-      (view === "battle" && b ? result(s, b) : view === "roster" ? roster(s) : view === "deck" ? deckView(s) : chapters(s)) + "</section>";
+    root.innerHTML = fighting
+      ? duel(s, b)
+      : '<section class="nb fd fd-screen-' +
+        view +
+        '">' +
+        (view === "battle" && b
+          ? result(s, b)
+          : view === "roster"
+            ? roster(s)
+            : view === "deck"
+              ? deckView(s)
+              : view === "talents"
+                ? talents(s)
+                : view === "extra"
+                  ? trials(s)
+                  : chapters(s)) +
+        "</section>";
     if (fighting) {
       arena.refresh();
+      for (const el of root.querySelectorAll(".fd-hand")) {
+        let timer;
+        const cancel = () => clearTimeout(timer);
+        el.addEventListener("pointerdown", () => {
+          timer = setTimeout(() => {
+            if (!el.isConnected || busy) return;
+            const id = b.sides[0].hand[Number(el.dataset.a.split("-")[2])];
+            showModal(cards[id].name, '<div class="fd-prize">' + cardFace(id, b) + "</div>");
+          }, 450);
+        });
+        for (const name of ["pointerup", "pointercancel", "pointerleave"]) el.addEventListener(name, cancel);
+        el.oncontextmenu = (e) => e.preventDefault();
+      }
       const fx = arena.enabled ? [] : b.fx || [];
       const count = {};
       for (const f of fx) {
@@ -273,7 +886,7 @@ const fieldMode = (() => {
   // Every visible action goes through the arena so the move, hit and fall are animated in both views.
   function perform(fn, kind, id, target) {
     const b = battle();
-    arena.beginAction(id, kind, target);
+    arena.beginAction(id, kind, target, null, busy ? state().speed : 1);
     const ok = fn();
     if (!ok) {
       arena.finishAction();
@@ -287,7 +900,7 @@ const fieldMode = (() => {
   }
   function after(b) {
     if (!F.live(b)) {
-      sel = {unit: null, card: null};
+      sel = { unit: null, card: null };
       pick = choice = null;
       save();
       setTimeout(render, 650);
@@ -300,68 +913,105 @@ const fieldMode = (() => {
       save();
       return render();
     }
-    // Rehearse the step on a copy to learn which figure moves, then play it for real.
+    // Stage once, so a reshuffle cannot change the animated action.
     const probe = JSON.parse(JSON.stringify(b));
     const step = F.enemyStep(probe);
     if (!step) {
-      F.enemyStep(b);
+      Object.assign(b, probe);
       busy = false;
       after(b);
       return render();
     }
     const kind = step.kind === "enemy" ? "walk" : step.kind === "attack" ? "attack" : "cast";
     const target = step.kind === "summon" ? probe.units[step.id].p : step.target;
-    const time = perform(() => {
-      F.enemyStep(b);
-      return true;
-    }, kind, step.kind === "summon" ? F.lead(b, 1).id : step.id, target);
+    const time = perform(
+      () => {
+        Object.assign(b, probe);
+        return true;
+      },
+      kind,
+      step.kind === "summon" ? F.lead(b, 1).id : step.id,
+      target,
+    );
     if (!F.live(b)) {
       busy = false;
       return after(b);
     }
-    setTimeout(enemyTurn, Math.max(260, Math.min(1100, time + 120)));
+    setTimeout(enemyTurn, Math.max(260, Math.min(1100, time + 120)) / state().speed);
+  }
+  function reset() {
+    sel = { unit: null, card: null };
+    inspect = null;
   }
   function clickCell(b, p) {
-    const opts = options(b), u = F.at(b, p);
-    if (sel.card != null) {
-      const id = b.sides[0].hand[sel.card];
-      if (opts[p] !== "cast") {
-        sel.card = null;
+    const opts = options(b),
+      u = F.at(b, p),
+      me = b.units[sel.unit];
+    if (sel.card != null && opts[p] === "cast") {
+      const index = sel.card,
+        id = b.sides[0].hand[index],
+        first = sel.first;
+      if (F.two(id) && first == null) {
+        if (!F.targets(b, id, 0, p).length) return toast("Нет подходящей второй цели.");
+        sel.first = p;
+        sel.path = [p];
         return render();
       }
-      const summon = cards[id].kind === "unit", index = sel.card;
-      sel.card = null;
-      perform(() => F.play(b, index, p), "cast", F.lead(b, 0).id, p);
-      if (summon) sel.unit = null;
+      if (cards[id].op && cards[id].kind !== "unit" && sel.point !== p) {
+        sel.point = p;
+        sel.path = F.area(b, id, p);
+        return render();
+      }
+      reset();
+      perform(() => F.play(b, index, p, 0, first), "cast", F.lead(b, 0).id, p);
       return after(b);
     }
-    const me = b.units[sel.unit];
-    if (mine(me) && opts[p] === "walk") {
-      perform(() => F.move(b, me.id, p), "walk", me.id, p);
+    if (mine(me) && ["walk", "attack"].includes(opts[p])) {
+      const walk = opts[p] === "walk";
+      if (sel.point !== p) {
+        sel.point = p;
+        sel.path = walk ? F.route(b, me, p) : [p];
+        return render();
+      }
+      sel.point = sel.path = null;
+      perform(() => (walk ? F.move(b, me.id, p) : F.attack(b, me.id, p)), opts[p], me.id, p);
+      if (!me.hp) reset();
       return after(b);
     }
-    if (mine(me) && opts[p] === "attack") {
-      perform(() => F.attack(b, me.id, p), "attack", me.id, p);
-      return after(b);
-    }
-    if (u && mine(u)) sel.unit = u.id === sel.unit ? null : u.id;
-    else {
-      sel.unit = null;
-      inspect = u ? u.id : null;
-    }
+    const previous = sel.unit;
+    reset();
+    if (u && mine(u) && !u.token) sel.unit = u.id === previous ? null : u.id;
+    else if (u) {
+      inspect = u.id;
+      if (u.foe && !u.token) {
+        const cells = u.rooted ? [u.p] : [u.p, ...F.reach(b, u)];
+        sel.risk = F.cells.filter((q) => cells.some((x) => F.dist(q, x) <= F.range(b, { ...u, p: x })));
+      }
+    } else if (F.kit.tiles[b.terrain[p]]) toast(F.kit.tiles[b.terrain[p]].slice(0, 2).join(" · "));
+    render();
+  }
+  function begin(s, n, extra = null) {
+    if (!F.start(s, n, extra)) return toast("Проверьте состав колоды и доступность главы.");
+    view = "battle";
+    pick = choice = null;
+    reset();
+    save();
     render();
   }
   function handle(cmd, i) {
-    const s = state(), b = s.battle;
+    const s = state(),
+      b = s.battle;
     if (cmd === "rules") return rules();
-    if (cmd === "back") {
-      if (view === "deck" || view === "roster") {
+    if (cmd === "speed") {
+      s.speed = (s.speed % 3) + 1;
+      save();
+      return render();
+    }
+    if (busy) return;
+    if (cmd === "back" || cmd === "menu") {
+      if (view !== "chapters") {
         view = "chapters";
-        return render();
-      }
-      if (view === "battle" && b) {
-        view = "chapters";
-        sel = {unit: null, card: null};
+        reset();
         return render();
       }
       screen = "home";
@@ -369,47 +1019,63 @@ const fieldMode = (() => {
       arena.use(null);
       return window.render();
     }
+    if (cmd === "act" && i * 8 <= s.cleared) {
+      chapter = Math.min(s.cleared, i * 8 + 7);
+      return render();
+    }
     if (view === "roster" && cmd === "hero" && F.changeHero(s, i)) {
       s.picked = true;
       view = "chapters";
       save();
       return render();
     }
+    if (view === "talents" && cmd === "train" && F.train(s, i)) {
+      save();
+      return render();
+    }
+    if (view === "extra" && cmd === "trial") return begin(s, chapter, i);
     if (view === "chapters") {
-      if (cmd === "heroes") {
-        view = "roster";
-        return render();
-      }
-      if (cmd === "chapter" && i <= s.cleared && i < story.chapters.length) {
+      if (cmd === "chapter" && i <= s.cleared && story.chapters[i]) {
         chapter = i;
         return render();
       }
-      if (cmd === "deck") {
-        view = "deck";
+      if (cmd === "abandon" && b)
+        return showModal(
+          "Покинуть бой?",
+          "<p>Прогресс текущего боя будет потерян. Пройденные главы останутся.</p>",
+          false,
+          act("confirm", "Покинуть бой"),
+        );
+      if (cmd === "confirm" && b) {
+        dialog.close();
+        F.retreat(s);
+        save();
         return render();
       }
       if (cmd === "start") {
-        if (b) {
-          view = "battle";
-          return render();
-        }
-        if (!F.start(s, chapter)) return toast("В колоде должно быть " + F.size + " карт.");
+        if (!b) return begin(s, chapter);
         view = "battle";
-        sel = {unit: null, card: null};
-        inspect = null;
+        return render();
+      }
+      if (b) return;
+      if (cmd === "level") {
+        s.difficulty = (s.difficulty + 1) % 3;
         save();
+        return render();
+      }
+      if (["heroes", "deck", "talents", "extra"].includes(cmd)) {
+        view = cmd === "heroes" ? "roster" : cmd;
         return render();
       }
     }
     if (view === "deck") {
-      if (cmd === "remove" && F.edit(s, null, i)) {
+      const scroll = root.querySelector(".fd").scrollTop;
+      if ((cmd === "remove" && F.edit(s, null, i)) || (cmd === "add" && F.edit(s, i, null))) {
         save();
-        return render();
+        render();
+        root.querySelector(".fd").scrollTop = scroll;
       }
-      if (cmd === "add" && F.edit(s, i, null)) {
-        save();
-        return render();
-      }
+      return;
     }
     if (view !== "battle" || !b) return;
     if (!F.live(b)) {
@@ -424,75 +1090,83 @@ const fieldMode = (() => {
       if (cmd === "claim" && F.claim(s, pick, choice)) {
         chapter = Math.min(s.cleared, story.chapters.length - 1);
         pick = choice = null;
-        view = "chapters";
+        view = b.extra != null ? "extra" : "chapters";
         save();
         return render();
       }
       if (cmd === "retry") {
-        const n = b.n;
         F.retreat(s);
-        F.start(s, n);
-        save();
-        return render();
+        return begin(s, b.n, b.extra);
       }
       if (cmd === "leave") {
         F.retreat(s);
-        view = "chapters";
+        view = b.extra != null ? "extra" : "chapters";
         save();
         return render();
       }
       return;
     }
-    if (cmd === "menu") {
-      view = "chapters";
+    if (cmd === "camera") {
+      arena.toggle();
       return render();
     }
-    if (cmd === "camera" || cmd === "view") {
-      if (cmd === "camera") arena.toggle();
+    if (b.phase !== "player") return;
+    if (cmd === "undo" && F.undo(b)) {
+      reset();
+      save();
       return render();
     }
-    if (busy || b.phase !== "player") return;
     if (cmd === "cell") return clickCell(b, i);
+    if (cmd === "hint") return sel.point != null ? clickCell(b, sel.point) : rules();
     if (cmd === "card") {
-      const id = b.sides[0].hand[i];
-      if (id == null) return;
-      if (sel.card === i) sel.card = null;
-      else if (F.price(b, id) > b.sides[0].mana) {
-        sel.card = null;
-        toast("Не хватает маны: нужно " + F.price(b, id) + ".");
-      } else {
-        sel.card = i;
-        sel.unit = null;
-        if (!F.targets(b, id).length && cards[id].kind === "unit") toast("Нет свободной клетки рядом с героем.");
-      }
+      const id = b.sides[0].hand[i],
+        was = sel.card;
+      reset();
+      if (id == null || was === i) return render();
+      sel.card = i;
+      if (F.price(b, id) > b.sides[0].mana) toast("Не хватает маны. Карту можно обменять.");
+      else if ((cards[id].kind === "unit" || F.needsTarget(b, id)) && !F.targets(b, id).length)
+        toast(
+          F.aim(b, id) === "foe"
+            ? "Подведите героя ближе. Дальность · " + F.castRange(id)
+            : "Нет подходящей цели. Можно обменять карту.",
+        );
       return render();
     }
     if (cmd === "apply" && sel.card != null) {
       const index = sel.card;
-      sel.card = null;
+      reset();
       perform(() => F.play(b, index, null), "cast", F.lead(b, 0).id, null);
       return after(b);
     }
     if (cmd === "swap" && sel.card != null && F.swap(b, sel.card)) {
-      sel.card = null;
+      reset();
       save();
       return render();
     }
     if (cmd === "skill") {
+      reset();
       perform(() => F.cast(b), "cast", F.lead(b, 0).id, F.lead(b, 1).p);
       return after(b);
     }
     if (cmd === "end") {
-      sel = {unit: null, card: null};
-      inspect = null;
+      reset();
       busy = true;
       perform(() => F.end(b), "cast", F.lead(b, 0).id, null);
       if (!F.live(b)) {
         busy = false;
         return after(b);
       }
-      setTimeout(enemyTurn, 450);
+      save();
+      setTimeout(enemyTurn, 450 / s.speed);
     }
   }
-  return {open, render, handle, get busy() { return busy; }};
+  return {
+    open,
+    render,
+    handle,
+    get busy() {
+      return busy;
+    },
+  };
 })();

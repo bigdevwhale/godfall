@@ -351,8 +351,9 @@ const duels = (() => {
     return 12+c;
   }
   function triple(b,id) {
+    const cardsForPlay=b.catalog||cards;
     if(b.chain?.length!==2)return null;
-    return patterns[pattern(...b.chain.map(i=>cards[i].suit),cards[id].suit)];
+    return patterns[pattern(...b.chain.map(i=>cardsForPlay[i].suit),cardsForPlay[id].suit)];
   }
   function merge(e,extra) {
     for(const [k,v] of Object.entries(extra))e[k]=(e[k]||0)+v;
@@ -368,7 +369,7 @@ const duels = (() => {
   }
   function trait(b,id) {
     if(!b.chain)return null;
-    const c=cards[id], played=b.chain.map(i=>cards[i]);
+    const catalog=b.catalog||cards, c=catalog[id], played=b.chain.map(i=>catalog[i]);
     switch(b.role) {
       case 0:
         if(c.base.block && !played.some(x=>x.base.block))return {hit:2};
@@ -391,7 +392,7 @@ const duels = (() => {
     return null;
   }
   function power(b,id) {
-    const c=cards[id], e={...c.base};
+    const c=(b.catalog||cards)[id], e={...c.base};
     if(c.after===b.last)merge(e,c.bonus);
     if(b.flame && c.suit===fire)merge(e,{hit:4});
     merge(e,trait(b,id)||{});
@@ -429,7 +430,7 @@ const duels = (() => {
       case 1:return {spirit:2,heal:(b.spirit+2)*2};
       case 2:{
         if(!b.chain.length)return null;
-        const base=cards[b.chain.at(-1)].base;
+        const base=(b.catalog||cards)[b.chain.at(-1)].base;
         return resolve(b,merge({...base},base));
       }
       case 3:return {hit:2*b.discard.length,spirit:1};
