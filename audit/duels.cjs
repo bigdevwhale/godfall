@@ -154,6 +154,33 @@ assert.equal(defended.field.ours[2],null);
 assert.equal(defended.hp,example.hp-final.loss);
 assert.equal(defended.guard,undefined);
 
+// Difficulty changes health and orders. Level 1 and saves without a level keep the original rules.
+{
+  const s=D.fresh();
+  assert(D.choose(s,0,0));
+  const base=W.page(s,0).hp,hits=[];
+  for(const level of [0,1,2]){
+    assert(D.setLevel(s,level));
+    assert(D.start(s,0));
+    assert.equal(s.battle.enemy,W.vigor(level,base));
+    assert(!D.setLevel(s,1));
+    assert(D.valid(JSON.parse(JSON.stringify(s))));
+    s.battle.war.order=6;s.battle.war.poison=0;s.battle.n=15;
+    hits.push(W.order(s.battle).hit);
+    s.battle=null;
+  }
+  assert(hits[0]<hits[1] && hits[1]<hits[2]);
+  assert.equal(W.vigor(1,base),base);
+  assert(!D.setLevel(s,3) && !D.valid({...s,difficulty:3}));
+  delete s.difficulty;
+  assert(D.valid(s) && D.start(s,0));
+  assert.equal(s.battle.enemy,base);
+  delete s.battle.war.level;
+  assert(D.valid(s));
+  D.upgrade(s);
+  assert.equal(s.difficulty,1);
+}
+
 // Each starter must be able to earn the whole collection through legal moves.
 function playTurn(b) {
   while (D.live(b)) {
@@ -448,7 +475,9 @@ for(const [i,[name]] of A.paths.entries()){
     const s=structuredClone(expanded);
     s.atlas.memory={};
     assert(A.recipe(s,i));
+    s.difficulty=2;
     assert(D.start(s,39,null,2));
+    assert.equal(s.battle.war.level,1);
     while(D.live(s.battle))playTurn(s.battle);
     wins+=Number(!s.battle.enemy);
   }

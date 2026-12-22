@@ -113,3 +113,15 @@ Close-up of a copper mechanical thrush with its beak open; under its tongue a na
 ## clue-11
 
 Inside the ribcage of a gigantic whale: a whole little harbour with piers, boats and houses lit by hundreds of candles; ship lanterns hang where icons should be in a small chapel. Match the attached reference panels exactly in style: painterly anime-style cel illustration for a dark fantasy storybook, clean ink linework, soft volumetric light rays, rich muted palette with vermilion accents, medium detail, cinematic composition. This world lives under a dead eclipsed sun: dusk and twilight light, lanterns, candles and fires as warm light sources. Landscape 3:2, one full-bleed scene. No text, no letters, no captions, no frame, no border, no UI, no watermark.
+
+## Opening chapters of the card modes
+
+Single 1536×1024 pictures, not sheets.
+
+### assets/vale-ford.png (reference: vale-saga-road.png)
+
+Generate ONE single landscape illustration, 1536x1024 (3:2), not a sheet and not a grid. Match the art style of the attached reference sheet exactly: painterly dark-fantasy anime background art, crisp ink contours, warm gold light against deep teal and violet shadows, rich detail. Scene: a wide shallow river ford at a dawn that never comes, dim ember-red glow low on the horizon under heavy violet clouds. Through the knee-deep water and mist, a column of silent grey nameless soldiers with blank featureless faces and worn helmets wades toward the viewer, led by an old sergeant with a lowered spear. In the right foreground, seen from behind, a lone commander in a red cloak and plumed steel helmet stands on the near bank beside a small wooden watch post with a burning brazier; a rooster sits on the post. Keep the most important figures in the central horizontal band and slightly right of centre, because the picture is cropped to a wide strip. The left third is calmer and darker. No text, no letters, no borders, no frame, no watermark, no blood.
+
+### assets/vale-hound.png (reference: vale-case-a.png)
+
+Generate ONE single landscape illustration, 1536x1024 (3:2), not a sheet and not a grid. Match the art style of the attached reference sheet exactly: painterly dark-fantasy anime background art, crisp ink contours, warm lantern gold against deep violet and slate shadows, crimson accents. Scene: four in the morning, a stone doorstep under a half-open wooden door spilling warm light. A large gaunt dark grey hound with intelligent amber eyes and a heavy iron collar stands on the threshold, facing the viewer, gently but stubbornly holding a cream paper envelope with a big red wax seal in its teeth. Behind it a foggy violet street of a ruined town and a black eclipse with a thin ember ring in the sky. The head of the hound with the envelope is exactly in the centre of the picture and completely visible, with free space above the ears, because the picture is cropped to a wide strip and to a circle around the centre. No people, no text, no letters, no borders, no frame, no watermark, no blood.

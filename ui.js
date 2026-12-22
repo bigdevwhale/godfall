@@ -371,21 +371,34 @@ function savedPlace() {
   return heroes[save.h].name+" · земля "+(save.act+1)+(save.b && save.mode==="battle" ? " · ход "+save.b.turn : "");
 }
 let pickingMode=true;
+const newcomer=()=>!save && !library.runs.length && !library.cycle.length && !unlocked.length &&
+  !library.book?.cleared && !library.book?.battle && !library.field?.cleared && !library.field?.battle;
+// Where the player stopped in a card mode: the line for the card and the label of its button.
+function modePlace(key) {
+  const s=library[key],b=s?.battle;
+  if(!b && !s?.cleared)return null;
+  try {
+    const book=key==="book",r=duels.classes[book?duels.leader(s):s.active],name=heroes[r.hero].name;
+    const live=b && (book?duels.live(b):fieldDuel.live(b));
+    if(live)return ["Ход "+b.turn+" · "+name,book?"Продолжить дуэль":"Продолжить бой"];
+    const done=book?duels.path(s).cleared:s.cleared,all=book?duels.chapters.length:fieldStory.chapters.length;
+    return [(done<all?"Глава "+(done+1):"Сюжет пройден")+" · "+name,b?"Итог боя":"Продолжить"];
+  } catch {return null;}
+}
 function modes() {
-  const s=library.book;
-  const mode=(key,pic,icon,type,name,lead,progress)=>btn(key,
-    painting(pic,name)+'<span class="mode-text"><small>'+ic(icon)+' '+type+'</small><strong>'+name+
-    '</strong><span>'+lead+'</span><b>'+progress+' '+ic("next")+'</b></span>',"mode-card");
-  root.innerHTML='<section class="home modes"><h1 aria-label="Godfall"></h1><div class="mode-pair mode-trio">'+
-    mode("expedition",["world",1],"fight","Тактический поход","Падение богов",
-      "Соберите отряд и пробейтесь сквозь три земли к престолу Судьи.","Выбрать героя")+
-    mode("bookccg",["book-entry",0],"deck","Сюжетная ККИ","Книга имён",
-      "Соберите колоду и верните брата, которого все забыли.",
-      s?.battle ? (duels.live(s.battle)?"Продолжить дуэль":"Итог дуэли") : "Выбрать класс")+
-    mode("fieldccg",["road",2],"move","Тактическая ККИ","Хроника рубежа",
-      "Ведите героя и колоду «Книги имён» по клеткам поля и удержите последний рубеж.",
-      library.field?.battle ? "Продолжить бой" : library.field?.cleared ? "Глава "+Math.min(fieldStory.chapters.length,library.field.cleared+1) : "Выбрать героя")+
-    '</div>'+(save?btn("continue","Продолжить поход · "+savedPlace(),"resume-run"):"")+
+  const mode=(key,pic,icon,type,name,lead,start,place=null,first=false)=>btn(key,
+    painting(pic,name)+(first?'<em class="mode-first">Начните здесь</em>':"")+
+    '<span class="mode-text"><small'+(place?' class="mode-place"':"")+'>'+ic(icon)+' '+(place?.[0]??type)+'</small><strong>'+name+
+    '</strong><span>'+lead+'</span><b>'+(place?.[1]??start)+' '+ic("next")+'</b></span>',"mode-card mode-"+pic[0]);
+  root.innerHTML='<section class="home modes"><span class="embers" aria-hidden="true">'+"<i></i>".repeat(9)+'</span><h1 aria-label="Godfall"></h1><div class="mode-pair mode-trio">'+
+    mode(save?"continue":"expedition",["world",1],"fight","Поход отрядом","Падение богов",
+      "Каждое утро стоит кому-то жизни. Остановите Судью.","Выбрать героя",
+      save && [savedPlace(),"Продолжить"],newcomer())+
+    mode("bookccg",["book-entry",0],"deck","Дуэли на картах","Книга имён",
+      "Вам пишет брат, которого никогда не было.","Открыть письмо",modePlace("book"))+
+    mode("fieldccg",["ford",0],"move","Карты на поле боя","Хроника рубежа",
+      "Через реку идут люди без имён.","Принять заставу",modePlace("field"))+
+    '</div>'+(save?btn("expedition","Другой герой или новый поход","resume-run"):"")+
     '<div class="mode-footer">'+btn("hall",ic("star")+" Чертог","portal")+
     btn("settings",ic("menu")+" Настройки","portal")+btn("sound",ic(muted?"mute":"sound"),"round","Звук")+'</div></section>';
 }
@@ -429,7 +442,7 @@ function home() {
         );
       })
       .join("") +
-    '</div><div class="start">' +
+    '</div>' + motive(chosen) + '<div class="start">' +
     (save
       ? btn("continue", '<span>Продолжить<small>'+savedPlace()+'</small></span>', "primary","Продолжить · "+savedPlace()) + btn("new", "Новый поход", "secondary")
       : primary("new", "Начать поход " + ic("next"))) +

@@ -94,17 +94,17 @@ const duels = (() => {
   const W=bookWorld,A=bookActs;
   W.expand(cards);
   const classes=[
-    {hero:0,hp:32,title:"Стальной суд",trait:"Первая карта с щитом в основном эффекте за ход наносит ещё 2 урона.",
+    {hero:0,hp:32,title:"Стальной суд",style:"Копит щит и бьёт им врага",trait:"Первая карта с щитом в основном эффекте за ход наносит ещё 2 урона.",
       skill:"Натиск",tip:"Получить 4 щита и ударить на величину всего щита.",deck:[0,1,1,2,3,3,4,6,36,36,37,38]},
-    {hero:2,hp:26,title:"Дикий сад",trait:"Вторая карта Леса за ход даёт +1 к духу.",
+    {hero:2,hp:26,title:"Дикий сад",style:"Копит дух и лечит раны",trait:"Вторая карта Леса за ход даёт +1 к духу.",
       skill:"Цветение",tip:"Получить +2 к духу и вылечить 2 ОЗ за каждую единицу духа после прибавки.",deck:[0,1,1,2,3,5,7,10,39,39,40,41]},
-    {hero:3,hp:26,title:"Отражение",trait:"Первая связка из двух карт в ходу возвращает 1 ману и даёт 2 щита.",
+    {hero:3,hp:26,title:"Отражение",style:"Собирает связки и повторяет карты",trait:"Первая связка из двух карт в ходу возвращает 1 ману и даёт 2 щита.",
       skill:"Вторая маска",tip:"Повторить основной эффект последней карты дважды, без бонусов связки.",deck:[0,0,1,2,2,5,8,11,42,42,43,44]},
-    {hero:1,hp:29,title:"Зов могил",trait:"Первая карта Тени за ход даёт 1 щит за каждую карту в сбросе.",
+    {hero:1,hp:29,title:"Зов могил",style:"Черпает силу из сброса",trait:"Первая карта Тени за ход даёт 1 щит за каждую карту в сбросе.",
       skill:"Жатва",tip:"Нанести 2 урона за каждую карту в сбросе и призвать духа силой 1.",deck:[0,1,2,2,4,5,8,11,45,45,46,47]},
-    {hero:5,hp:29,title:"Пожар",trait:"Огонь сразу после Огня наносит ещё 3 урона и даёт 3 щита.",
+    {hero:5,hp:29,title:"Пожар",style:"Сжигает врага цепочками Огня",trait:"Огонь сразу после Огня наносит ещё 3 урона и даёт 3 щита.",
       skill:"Всполох",tip:"До конца хода все карты Огня наносят ещё 4 урона.",deck:[0,0,1,2,3,5,6,9,48,48,49,50]},
-    {hero:6,hp:27,title:"Три удара",trait:"Третья карта за ход даёт 3 щита и лечит 1 ОЗ.",
+    {hero:6,hp:27,title:"Три удара",style:"Решает бой третьей картой за ход",trait:"Третья карта за ход даёт 3 щита и лечит 1 ОЗ.",
       skill:"Лишний час",tip:"Получить 2 маны и добрать до двух карт, максимум пять в руке.",deck:[0,1,2,3,4,5,8,10,51,51,52,53]},
   ];
   const {chapters,detours}=bookStory;
@@ -112,6 +112,11 @@ const duels = (() => {
   const path=s=>s.paths[s.active];
   const leader=s=>s.paths?.[s.active]?.hero??s.active;
   const deck=s=>s.decks[leader(s)];
+  function setLevel(s,i) {
+    if((s.battle && live(s.battle)) || !Number.isInteger(i) || !W.levels[i])return false;
+    s.difficulty=i;
+    return true;
+  }
   function changeHero(s,i) {
     if(s.battle || !Number.isInteger(i) || !classes[i])return false;
     path(s).hero=i;
@@ -127,12 +132,13 @@ const duels = (() => {
   }
   function fresh() {
     return {owned:Array.from({length:size},(_,i)=>i),decks:classes.map((_,i)=>starter(i)),
-      atlas:W.fresh(),active:0,cleared:0,paths:classes.map(()=>newPath()),battle:null};
+      atlas:W.fresh(),difficulty:1,active:0,cleared:0,paths:classes.map(()=>newPath()),battle:null};
   }
   // Old saves had three shared decks and one campaign. Preserve their order and any live duel.
   function upgrade(s) {
     s.atlas??=W.fresh(s.cleared);
     s.atlas.acts??=A.fresh();
+    s.difficulty??=1;
     if(!s.paths){
       const paths=classes.map((_,i)=>newPath(i<3?s.cleared:0));
       if(s.battle)paths[s.active].choices[Math.floor(s.battle.n/2)]=0;
@@ -183,11 +189,13 @@ const duels = (() => {
     const branch=path(s).choices[Math.floor(n/2)];
     if(branch==null)return false;
     const c=W.page(s,n,side);
-    s.battle={n,role:leader(s),branch,pack:deck(s).slice(),hp:classes[leader(s)].hp,enemy:c.hp,block:0,ward:0,spirit:0,
+    // Challenge routes keep one set of rules, so their records stay comparable.
+    const level=trial!=null?1:s.difficulty??1,strength=W.vigor(level,c.hp);
+    s.battle={n,role:leader(s),branch,pack:deck(s).slice(),hp:classes[leader(s)].hp,enemy:strength,block:0,ward:0,spirit:0,
       turn:1,mana:3,last:null,swapped:false,hand:[],pile:deck(s).slice(),discard:[],
       burn:0,chill:0,chain:[],used:false,flame:false};
     if(side!=null)s.battle.side=side;
-    W.create(s,s.battle,c.hp);
+    W.create(s,s.battle,strength,level);
     if(trial!=null){
       s.battle.war.trial=trial;
       if(trial===1){s.battle.used=true;s.battle.ward+=8;}
@@ -574,7 +582,7 @@ const duels = (() => {
     const list=(a,test)=>Array.isArray(a)&&a.every(test);
     const old=s?.paths===undefined;
     const slots=old?3:classes.length;
-    if(!s || (s.atlas!==undefined && !W.valid(s.atlas)) || !num(s.cleared,chapters.length) || !num(s.active,slots-1) ||
+    if(!s || (s.atlas!==undefined && !W.valid(s.atlas)) || !num(s.difficulty??1,2) || !num(s.cleared,chapters.length) || !num(s.active,slots-1) ||
       !list(s.owned,i=>num(i,cards.length-1) && owner(i)===null && (i>=108?!!s.atlas?.acts:i>=78 && i<84?s.atlas?.quests[Math.floor((i-78)/2)]>=(i%2)+1:awardChapter(i)<s.cleared)) || new Set(s.owned).size!==s.owned.length ||
       !fresh().owned.every(i=>s.owned.includes(i)) ||
       !list(s.decks,(d,k)=>d?.length<=size && list(d,i=>num(i,cards.length-1) &&
@@ -617,6 +625,6 @@ const duels = (() => {
     const all=b.hand.concat(b.pile,b.discard,b.war?.exile||[]);
     return all.length===size && pack.every(i=>count(all,i)===count(pack,i));
   }
-  return {size,suits,cards,classes,chapters,starter,fresh,upgrade,path,newPath,choose,switchClass,changeHero,leader,awardChapter,deck,count,owner,available,
+  return {size,suits,cards,classes,chapters,starter,fresh,upgrade,path,newPath,choose,switchClass,changeHero,setLevel,leader,awardChapter,deck,count,owner,available,
     rewards,edit,start,maxHp,price,creature,summon,placement,preview,clash,protect,outcome,challenge,intent,power,trait,triple,patterns,pattern,skill,cast,live,play,end,pass,claim,valid};
 })();

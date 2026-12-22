@@ -45,6 +45,11 @@ const arena = (() => {
     mix = (a, b, t) => a + (b - a) * t;
   function project(X, Y, Z = 0) {
     // A steeper phone camera keeps the back row nearly as large as the front.
+    if(H===900){
+      // The card mode keeps its hand in one row, so its board gets taller rows and larger figures.
+      const size=1270/(12.4-(Y-3)*.21-Z*.9777);
+      return [500+(X-4.5)*size,452+((Y-3)*1.24-Z*.21)*size,size];
+    }
     if(H===720){
       const size=1270/(12.4-(Y-3)*.21-Z*.9777);
       return [500+(X-4.5)*size,354+((Y-3)*.9777-Z*.21)*size,size];
@@ -393,7 +398,7 @@ const arena = (() => {
     const box = frames[name][first + frame],
       reference = frames[name][first];
     const crowded=S.at(u.p-9) && canvas.clientWidth<600;
-    const size = crowded ? (u.boss ? 87 : 76) : u.boss ? 113 : u.hero ? 98 : 93;
+    const size = (crowded ? (u.boss ? 87 : 76) : u.boss ? 113 : u.hero ? 98 : 93) * (H === 900 ? 1.36 : 1);
     const scale = size / Math.max(reference[2], reference[3]);
     const w = box[2] * scale,
       h = box[3] * scale;
@@ -861,7 +866,7 @@ const arena = (() => {
       canvas.replaceWith(previous);
       canvas=previous;
     }
-    H=portraitView.matches?720:575;
+    H=portraitView.matches?(source&&innerHeight>=730?900:720):575;
     if (!canvas) {
       const board = document.querySelector(".combat .board");
       if (board && anim && !enabled && scene === S.scene()) {

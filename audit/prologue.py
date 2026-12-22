@@ -27,7 +27,7 @@ with sync_playwright() as pw:
             page.locator("dialog.prologue .primary:visible").tap() if w < 1000 else page.locator("dialog.prologue .primary:visible").click()
         page.wait_for_timeout(300)
         assert ev("!document.querySelector('dialog.prologue').open && localStorage.getItem('godfall-prologue')==='seen'")
-        assert ev("!dialog.open && root.querySelectorAll('.mode-card').length===2")
+        assert ev("!dialog.open && root.querySelectorAll('.mode-card').length===3")
         page.locator('[data-a="expedition"]').click()
         assert ev("dialog.open && !!dialog.querySelector('.welcome-actions')"), "expedition tutorial"
         page.reload()

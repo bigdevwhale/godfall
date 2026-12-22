@@ -12,6 +12,7 @@ const [D,W]=new Function("Math",source+";return [duels,bookWorld];")(rng);
 function play(role,n,branch,sample,deck,first) {
   seed=(sample+4421)*3153+234023*n+197814*branch+50*role;
   const s=D.fresh();
+  s.difficulty=Number(process.env.LEVEL??1);
   s.active=role;
   s.cleared=s.paths[role].cleared=n;
   s.paths[role].choices.fill(branch);

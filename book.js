@@ -36,7 +36,7 @@ const nameBook = (() => {
     duels.upgrade(state());
     chapter=state().battle?.n??unlocked(state());
     editing=false;
-    picking=!state().battle;
+    picking=!state().battle && !path(state()).cleared;
     selected=null;
     report="";
     screen="book";
@@ -50,10 +50,10 @@ const nameBook = (() => {
       return action("role-"+i,likeness(r.hero)+'<span><b>'+roleName(i)+'</b><small>'+r.title+
         '</small></span>'+(paused?'<em>Ход '+paused.turn+'</em>':p.cleared?'<em>'+p.cleared+' / '+chapters.length+'</em>':""),
         "nb-hero"+(i===s.active?" nb-current":""));
-    }).join("")+'</div><div class="nb-about">'+(s.active!==duels.leader(s)?'<p>История · '+roleName(s.active)+'</p>':"")+'<h2>'+roleName(duels.leader(s))+" · "+ic("heart")+role.hp+'</h2><p>'+
-      role.trait+'</p><p><b>'+role.skill+'.</b> '+role.tip+'</p></div>'+
+    }).join("")+'</div><div class="nb-about">'+(s.active!==duels.leader(s)?'<p>История · '+roleName(s.active)+'</p>':"")+'<h2>'+roleName(duels.leader(s))+" · "+ic("heart")+role.hp+'</h2>'+motive(role.hero)+'<p class="hero-style">'+role.style+' · '+
+      action("info","Подробнее","nb-link")+'</p></div>'+
       '<div class="nb-actions">'+gold("enter",s.battle?"Продолжить дуэль":current.cleared===chapters.length?"К главам":current.cleared?"Продолжить":"Начать историю")+
-      (s.battle?"":action("edit",ic("deck")+" Колода · "+total(deck(s))))+'</div>'+
+      (s.battle || beginner(s)?"":action("edit",ic("deck")+" Колода · "+total(deck(s))))+'</div>'+
       '<div class="nb-meta">Общая коллекция · '+(s.owned.length+18)+' / '+cards.length+' · '+action("archive","Финалы "+s.paths.reduce((n,p)=>n+p.endings.length,0),"nb-link")+'</div>';
   }
   function archive(s) {
@@ -129,29 +129,31 @@ const nameBook = (() => {
     return '<span class="nb-card nb-s'+c.suit+(lit?' nb-lit':'')+(triple?' nb-third':'')+(cards[id].legend?' nb-legend':'')+'">'+panelFrame+picture(id)+
       (c.rare?'<span class="rarity">'+(cards[id].legend?'★':c.rare==="Редкая"?'◆':'✦')+'</span>':"")+
       '<span class="price nb-price">'+ic("mana")+'<strong>'+duels.price(b,id)+'</strong></span>'+suit(c.suit)+(unit?stats(duels.summon(id,b,m)):'')+
-      '<b style="--letters:'+c.name.length+'">'+c.name+'</b><span aria-label="'+effect(c.base)+'">'+symbols(c.base)+'</span><span class="nb-bonus">'+
+      '<b style="--letters:'+c.name.length+';--word:'+Math.max(...c.name.split(" ").map(x=>x.length))+'">'+c.name+'</b><span aria-label="'+effect(c.base)+'">'+symbols(c.base)+'</span><span class="nb-bonus">'+
       (lit?'✦ Связка':'После <strong class="nb-s'+c.after+' nb-suit">'+["огня","леса","тени"][c.after]+'</strong>')+
       '<br><span aria-label="'+effect(c.bonus)+'">+ '+symbols(c.bonus)+'</span></span><small>'+(m?.ghost?'☾ ':m?.wins===10?'★ ':'')+tag+'</small></span>';
   }
   function rules(tab=0) {
     const row=(icon,title,text)=>'<div class="rule-row"><span class="rule-emblem">'+icon+'</span><div><b>'+title+'</b><p>'+text+'</p></div></div>';
     const pages=[
-      ["Старт",
-        row(ic("heart"),"Цель дуэли","Снизьте ОЗ врага до нуля. Перетащите существо в нижний ряд или нажмите «Выбрать место» (золотая рамка — лучший слот).")+
-        row(ic("sword"),"Замена на поле","Новый боец на занятом месте наследует половину ОЗ прежнего (вверх) и атаку не ниже старой +1, предел 6 / 9.")+
-        row(ic("mana"),"Карты и мана","Имя между атакой и здоровьем — существо. Остальные типы играются кнопкой «Применить». ★ легенда, ◆ редкая. Мана 3→5, добор до 3, рука до 5, 1 бесплатная замена за ход.")],
-      ["Ряды",
-        row(ic("fight"),"Два ряда","В конце хода существа напротив бьют друг друга; на открытой линии — вражеского героя. Нажмите на портрет врага ради его колоды и правила.")+
-        row(ic("shield"),"Прикрытие","Свободный союзник может принять урон вместо героя: нажмите на него → «Прикрыть героя». Он пропустит атаку и примет урон после щита.")+
-        row(ic("will"),"Ответ врага","С 2-й главы выполните условие под портретом, чтобы снять бонус соперника. Сначала бьёт ваш дух, затем — враг. Щит живёт 1 ход. Каждые 3 хода удар врага +2.")],
+      ["Главное",
+        row(ic("heart"),"Цель","Снизьте ОЗ врага до нуля.")+
+        row(ic("sword"),"Существа","Перетащите карту в нижний ряд. В конце хода существа бьют того, кто стоит напротив. Если там пусто, бьют героя.")+
+        row(ic("mana"),"Мана","Сначала 3, потом до 5 за ход. Цена указана в углу карты. Раз в ход карту можно бесплатно заменить.")+
+        row(ic("fight"),"Прогноз","Рядом с врагом видно, сколько ОЗ потеряете вы и сколько он.")],
       ["Связки",
-        row("✦","Бонус масти","Зависит от масти прошлой карты в этом ходу. <b>✦</b> означает, что бонус готов. Пример: «Лоза» (Лес) → «Жаровня» (Огонь).")+
-        row(ic("deck"),"Тройки","Первые 3 карты за ход складываются в одно из 15 заклинаний — нажмите на масти над рукой для примеров.")+
-        row(ic("star"),"Умение и доплата","Умение класса бесплатно раз за дуэль. С 4-й карты за ход цена выше на 1 ману — на карте это уже учтено.")],
-      ["Позже",
-        row(ic("shield"),"С 5-й главы","Три карты базовой ценой 1 за ход дают врагу 4 щита и +1 к удару.")+
-        row(ic("will"),"Второй том","<b>Ожог</b> бьёт вместе с духом и слабеет на 1 за ход («×2» не тратит ожог). <b>Холод</b> снижает ближайший удар врага.")+
-        row(ic("book"),"Коллекция","В колоде 12 карт (до 2 копий, легенда — 1). Повторная победа открывает остальные награды. Щит-удар считает весь щит; меч с крестом — карты в сбросе.")]
+        row("✦","Две карты","Карта получает бонус после карты нужной масти. Готовый бонус светится ✦.")+
+        row(ic("deck"),"Три карты","Первые три карты хода дают ещё и заклинание. Нажмите на масти над рукой, чтобы увидеть все.")+
+        row(ic("star"),"Умение","Бесплатно, раз за дуэль. Кнопка рядом с портретом героя.")],
+      ["Защита",
+        row(ic("shield"),"Щит","Действует один ход. Холод тоже ослабляет ближайший удар.")+
+        row(ic("heart"),"Прикрытие","Нажмите на существо без противника напротив. Оно пропустит атаку и примет удар за героя.")+
+        row(ic("will"),"Условие врага","Выполните его под портретом, и враг потеряет прибавку. Каждые три хода его удар растёт на 2.")],
+      ["Тонкости",
+        row(ic("swap"),"Замена бойца","Новый боец на занятом месте получает половину ОЗ прежнего и атаку не ниже его +1. Предел 6 / 9.")+
+        row(ic("mana"),"Цена темпа","Четвёртая и следующие карты за ход дороже на 1. С 5-й главы три карты за 1 ману дают врагу 4 щита и +1 к удару.")+
+        row(ic("will"),"Дух и ожог","Бьют врага в конце каждого хода. Ожог слабеет на 1.")+
+        row(ic("book"),"Колода","12 карт, до двух копий, легенда одна. ◆ редкая, ★ легенда. Повторная победа приносит оставшиеся награды.")]
     ];
     const current=Math.max(0,Math.min(pages.length-1,Number(tab)||0));
     const tabs='<div class="nb-tabs rules-tabs">'+pages.map(([name],i)=>
@@ -279,7 +281,7 @@ const nameBook = (() => {
     } else {
       const [,hit,ward=0,heal=0]=moves[id-6];
       const scale=[1.18,1.55,1.43,1.34,1.28,.91,1,.85,1.1,1.05,1.13,.94,1,.96,.93,.76][b.n]??.95;
-      const totalHit=Math.round(hit*scale)+Math.floor((b.turn-1)/3)*2+w.poison;
+      const totalHit=Math.round(hit*scale*W.might(b))+Math.floor((b.turn-1)/3)*2+w.poison;
       const totalWard=Math.ceil(ward*.75);
       body='<div class="skill-page dossier-intent"><small>'+(id===9?'Особый приказ · '+g[0]:'Приказ врага')+'</small><h3>'+title+'</h3>'+
         '<div class="dossier-numbers"><span>'+ic("sword")+' '+totalHit+'</span>'+
@@ -317,6 +319,29 @@ const nameBook = (() => {
       (memory?'<small>'+memory+'</small>':"");
     showCard((live?"В руке":pile?"В сбросе":"В колоде")+(c.rare?" · "+c.rare:""),card,next);
   }
+  // Systems appear one at a time. Progress on any path keeps them open.
+  const unlocks=[
+    ["market",1,"Лавка","покупайте за чернила карты, от которых отказались."],
+    ["map",2,"Карта пути","ищите тайные встречи и легенды."],
+    ["camp",3,"У костра","личные задания героя и разговоры со спутниками."],
+    ["schools",4,"Школы колод и альбом","две ключевые карты в колоде дают ей особое правило. Кнопки на экране колоды."]
+  ];
+  const opened=(s,key)=>s.cleared>=unlocks.find(u=>u[0]===key)[1];
+  // Before the first victory the chapter holds only the story, the choice and the duel.
+  const beginner=s=>!s.cleared && deck(s).length===size;
+  const lessons=[
+    "Ставьте существ напротив врага, чтобы остановить его. На пустой линии они бьют героя.",
+    "Следите за мастями. Если карта светится ✦, она сработает с бонусом. Условие под портретом врага снимает его прибавку.",
+    "Сыграйте три карты за ход. Вместе они дают ещё одно заклинание.",
+    "Нажмите на существо без противника напротив и выберите «Прикрыть героя». Оно примет удар на себя.",
+    "Три карты за 1 ману в один ход усиливают врага. Берите в колоду и дорогие карты."
+  ];
+  function levelMenu(s) {
+    showModal("Сложность","<p>Действует со следующей дуэли, меняется в любой момент между боями. Награды одинаковы. Испытания после финала всегда идут на «Тактике».</p>"+
+      '<div class="nb-choices nb-levels">'+W.levels.map(([name,,,,text],i)=>action("level-"+i,"<span><b>"+(s.difficulty===i?"✓ ":"")+name+"</b><br>"+text+"</span>",
+        "nb-button"+(s.difficulty===i?" nb-on":""))).join("")+"</div>");
+  }
+  const levelLink=s=>action("level","Сложность · "+W.levels[s.difficulty][0]+" ▾","nb-button nb-level");
   function story(s) {
     const p=path(s), c=W.page(s,chapter), n=chapter+1, d=deck(s), left=rewards(s,chapter).length;
     const branch=p.choices[Math.floor(chapter/2)], final=chapter%8===7 && p.cleared>chapter;
@@ -325,8 +350,10 @@ const nameBook = (() => {
     const volume=Math.floor(chapter/8);
     const h=s.atlas.heroes[duels.leader(s)];
     const perk=W.talents.some(([gate],i)=>h.xp>=gate && h.perks[i]===null);
-    return bar("Классы")+'<div class="route-tools">'+action("map",ic("star")+" Карта пути"+(s.atlas.quests.includes(1)?" ✦":""),"nb-button")+
-      action("training","Таланты"+(perk?" ✦":""),"nb-button")+action("market","Лавка · "+s.atlas.ink,"nb-button")+action("camp","У костра")+(p.cleared===chapters.length?action("trials","Испытания"):"")+'</div><div class="nb-tabs volumes">'+A.volumes.map((t,i)=>
+    const lesson=chapter===s.cleared && lessons[chapter];
+    return bar("Классы")+'<div class="route-tools">'+(opened(s,"map")?action("map",ic("star")+" Карта пути"+(s.atlas.quests.includes(1)?" ✦":""),"nb-button"):"")+
+      (s.atlas.heroes.some(x=>x.xp>=W.talents[0][0])?action("training","Таланты"+(perk?" ✦":""),"nb-button"):"")+
+      (opened(s,"market")?action("market","Лавка · "+s.atlas.ink,"nb-button"):"")+(opened(s,"camp")?action("camp","У костра"):"")+(p.cleared===chapters.length?action("trials","Испытания"):"")+'</div><div class="nb-tabs volumes">'+(beginner(s)?[]:A.volumes).map((t,i)=>
       action("chapter-"+Math.min(8*i+7,p.cleared),t,"nb-link"+(volume===i?" nb-on":""),p.cleared<8*i)).join("")+'</div>'+
       '<div class="nb-path" aria-label="Главы">'+chapters.map((item,i)=>Math.floor(i/8)!==volume?"":
       action("chapter-"+i,(i<p.cleared?"✓ ":"")+(i+1),"nb-node"+(chapter===i?" nb-on":""),i>p.cleared,
@@ -335,10 +362,11 @@ const nameBook = (() => {
       (chapter>=16?'<p class="nb-tip">'+(branch==null?"<b>Развилка:</b> слева +5 щита и +2 щита картам · справа +1 мана и +2 урона картам":branch?"<b>Путь справа:</b> +1 мана · +2 урона наградам":"<b>Путь слева:</b> +5 щита · +2 щита наградам")+(p.debts?.length?" · <b>Долги:</b> +"+Math.min(9,3*p.debts.length)+" щита врагу":"")+'</p>':"")+
       (W.bosses[chapter]?'<p class="nb-tip"><b>Правило боя:</b> '+W.bosses[chapter]+'</p>':'')+
       (chapter>=16 && d.some(id=>cards[id].legend)?'<p class="nb-tip"><em>'+companionLine(d,chapter)+'</em></p>':"")+
-      '<div class="nb-versus"><b>'+ic("fight")+" "+c.foe+" "+ic("heart")+c.hp+'</b><span>'+
-      (left?"Новые карты · "+left+" из "+(chapter<16?3:1):"Все карты главы собраны")+'</span></div>'+
+      (lesson?'<p class="nb-tip"><b>Урок:</b> '+lesson+'</p>':"")+
+      '<div class="nb-versus"><b>'+ic("fight")+" "+c.foe+" "+ic("heart")+W.vigor(s.difficulty,c.hp)+'</b><span>'+
+      (left?"Новые карты · "+left+" из "+(chapter<16?3:1):"Все карты главы собраны")+'</span>'+(beginner(s) && s.difficulty===1?"":levelLink(s))+'</div>'+
       '<div class="nb-actions">'+(d.length===size?gold("fight",branch==null?"Выберите путь":chapter<p.cleared?"Реванш":"Начать дуэль",branch==null):"<b>Для дуэли нужно 12 карт</b>")+
-      action("edit",ic("deck")+' <span>Колода · '+total(d)+'<small>Карты и связки</small></span>')+'</div>'+
+      (beginner(s)?"":action("edit",ic("deck")+' <span>Колода · '+total(d)+'<small>Карты и связки</small></span>'))+'</div>'+
       '<div class="nb-meta">'+action("heroes",ic("swap")+" Сменить героя","nb-link")+action("info",roleName(duels.leader(s))+" · "+classes[duels.leader(s)].skill,"nb-link")+
       (chapter<p.cleared?action("ending",final?"Прочитать финал":"Чем закончилась глава","nb-link"):"")+
       (final && chapter===chapters.length-1?action("rewind","Другой путь","nb-link"):"")+'</div>';
@@ -420,12 +448,11 @@ const nameBook = (() => {
     const tabs=["Доступны","В колоде","Все "+cards.length];
     const ids=cards.map((_,i)=>i).filter(i=>byKind(i,kind) && (filter===2 || (filter===1?d.includes(i):duels.available(s,i))))
       .sort((a,b)=>Number(duels.owner(b)===duels.leader(s))-Number(duels.owner(a)===duels.leader(s)));
-    return bar(picking?"Классы":"К главе")+'<div class="nb-toolbar"><div class="nb-tabs"><b>'+roleName(duels.leader(s))+'</b>'+
-      action("patterns","Тройки ✦")+action("reset","Сброс","nb-link",false,"Вернуть стартовую колоду")+
-      '</div><div class="nb-line"><b>Колода · '+total(d)+'</b>'+suits.map((_,i)=>suit(i)+" "+d.filter(id=>cards[id].suit===i).length).join(" · ")+
-      '</div><div class="nb-tabs">'+tabs.map((t,i)=>action("filter-"+i,t,"nb-link"+(filter===i?" nb-on":""))).join("")+'</div>'+
-      '<div class="nb-tabs">'+action("kinds",categories[kind]+" ▾","nb-button")+'<span>Существ в колоде · '+d.filter(id=>byKind(id,1)).length+'</span></div></div>'+
-      '<div class="route-tools">'+action("schools",A.school(s)!=null?A.paths[A.school(s)][0]:"Школы колод")+action("album","Альбом")+'</div>'+
+    return bar(picking?"Классы":"К главе")+'<div class="nb-toolbar"><div class="nb-tabs nb-tools">'+action("patterns","Тройки ✦")+
+      (opened(s,"schools") || s.atlas.acts.schools.some(i=>i!=null)?
+        action("schools",A.school(s)!=null?A.paths[A.school(s)][0]:"Школы колод")+action("album","Альбом"):"")+action("reset","Сброс","nb-link",false,"Вернуть стартовую колоду")+
+      '</div><div class="nb-line"><b>'+roleName(duels.leader(s))+' · '+total(d)+'</b>'+suits.map((_,i)=>suit(i)+" "+d.filter(id=>cards[id].suit===i).length).join(" · ")+" · Существа "+d.filter(id=>byKind(id,1)).length+
+      '</div><div class="nb-tabs">'+tabs.map((t,i)=>action("filter-"+i,t,"nb-link"+(filter===i?" nb-on":""))).join("")+action("kinds",categories[kind]+" ▾","nb-button")+'</div></div>'+
       (s.atlas.acts.schools[duels.leader(s)]!=null && A.school(s)==null?"<p>Школа неактивна. Верните ключевые карты.</p>":"")+
       (ids.length?"":'<p>Таких карт здесь пока нет. '+action("kind-0","Все типы","nb-link")+'</p>')+
       '<p class="nb-tip">'+(d.length===size?"Нажмите + для замены.":"Добавьте карты до 12. Легенду можно взять один раз.")+" Нажмите на карту, чтобы увидеть связки.</p>"+
@@ -467,6 +494,7 @@ const nameBook = (() => {
     if(!b.war)return "";
     const earned=b.side!=null?3:b.n>=path(s).cleared?2:1;
     const notes=["Чернила +"+earned+" · Победы героя +1"];
+    if(b.side==null && b.n===s.cleared)for(const [,gate,name,text] of unlocks)if(gate===b.n+1)notes.push("<b>Открыто · "+name+":</b> "+text);
     if(b.side!=null)notes.push("★ "+cards[79+2*b.side].name);
     if(W.talents.some(([level])=>level===s.atlas.heroes[b.role].xp+1))notes.push("Доступен новый талант");
     for(const id of new Set(b.field.ours.filter(Boolean).map(u=>u.id))){
@@ -487,7 +515,8 @@ const nameBook = (() => {
     return bar("К главе")+scene(c,"Поражение · ход "+b.turn,c.foe,
       "Ваша коллекция в сохранности. "+(b.enemy<=10?"До победы оставалось всего "+b.enemy+" ОЗ. Попробуйте собрать связку из двух ударов.":"Добавьте в колоду больше защиты или призовите духов в начале боя. Они бьют каждый ход."))+
       (b.n>=16 && b.n===path(s).cleared && b.n%8!==7?'<p>Лина предлагает вывести вас из боя. Карта останется у врага. Каждый долг даст врагам 3 щита в новых томах, до 9. Вернитесь за реваншем, чтобы снять долг.</p>'+action("pass","Принять помощь Лины"):"")+
-      '<div class="nb-actions">'+gold("retry","Повторить")+action("edit","Изменить колоду")+'</div>';
+      '<div class="nb-actions">'+gold("retry","Повторить")+action("edit","Изменить колоду")+'</div>'+
+      (b.war?.trial==null?'<div class="nb-meta">'+levelLink(s)+'</div>':"");
   }
   function health(now,max,shield) {
     return '<div class="nb-health">'+ic("heart")+now+" / "+max+" "+ic("shield")+shield+
@@ -621,7 +650,7 @@ const nameBook = (() => {
     const arrival=b.field.theirs[b.field.arrival];
     const order=card && !duels.creature(b,id)?W.kinds[card.kind]+" · без призыва":target!=null?summonOf(id)[0]+" · выберите место":arrival?"Враг выставил · "+foes[arrival.id][0]:"Верхний ряд · враг";
     const hint=!card && !report && !b.field.ours.some(Boolean)?"Нажмите на карту или перетащите её на поле":preview;
-    const w=b.war, status=w?[w.school===7?["Руна · урон 7","Руна · щит 7","Руна · мана 2"][w.rune]:w.school===8?"Печати "+w.seals+"/3":w.school!=null?A.paths[w.school][0]:"",w.poison && "Яд "+w.poison,w.relic && "Артефакт",w.curse && "Порча "+w.curse,w.traps && "Ловушки "+w.traps,w.exile.length && "Вне боя "+w.exile.length].filter(Boolean).join(" · "):"";
+    const w=b.war, status=w?[w.school===7?["Руна · урон 10","Руна · щит 10","Руна · мана 2"][w.rune]:w.school===8?"Печати "+w.seals+"/3":w.school!=null?A.paths[w.school][0]:"",w.poison && "Яд "+w.poison,w.relic && "Артефакт",w.curse && "Порча "+w.curse,w.traps && "Ловушки "+w.traps,w.exile.length && "Вне боя "+w.exile.length].filter(Boolean).join(" · "):"";
     const details=card?action("select-"+selected,hint+" ⓘ","ribbon-info"):hint;
     const row=enemy=>'<div class="rank">'+[0,1,2].map(i=>lane(b,i,enemy,target)).join("")+'</div>';
     return '<div class="duel-top">'+painting(c.art,c.title)+'<i aria-hidden="true" class="book-weather"></i>'+action("back","‹ Меню","nb-back")+
@@ -713,6 +742,11 @@ const nameBook = (() => {
       }
     }
     if(cmd==="rules")return rules(i);
+    if(cmd==="level" && !duels.live(b)){
+      if(!Number.isInteger(i))return levelMenu(s);
+      if(!duels.setLevel(s,i))return;
+      dialog.close();saveBook();return renderBook(true);
+    }
     if(cmd==="select" && duels.live(b) && cards[b.hand[i]]){
       if(selected!=null){selected=null;renderBook(true);}
       return inspectCard(b,i);

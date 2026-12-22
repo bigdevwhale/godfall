@@ -47,7 +47,9 @@ with sync_playwright() as pw:
     book()
     assert page.locator(".nb-hero").count()==6
     click("ccg-role-1")
-    click("ccg-edit")
+    # A newcomer sees the story first. The deck opens after the first victory.
+    assert not page.locator('[data-a="ccg-edit"]').count() and page.locator(".motive").is_visible()
+    ev("handle('ccg-edit')")
     click("ccg-kinds")
     click("ccg-kind-4")
     assert page.locator('.nb-item').count()==1
@@ -67,6 +69,15 @@ with sync_playwright() as pw:
     click("ccg-role-0")
     click("ccg-enter")
     assert page.locator('[data-a="ccg-fight"]').is_disabled()
+    # A new player meets the first chapter without shop, map, camp or talents.
+    assert not page.locator('.route-tools button').count()
+    assert "Урок" in page.locator(".nb-story").inner_text()
+    assert not page.locator('[data-a="ccg-level"],[data-a="ccg-edit"],.volumes button').count()
+    ev("handle('ccg-level')")
+    page.locator('#dialog [data-a="ccg-level-0"]').tap()
+    assert ev("library.book.difficulty")==0 and "Ученик" in page.locator(".nb-versus").inner_text()
+    click("ccg-level")
+    page.locator('#dialog [data-a="ccg-level-1"]').tap()
     click("ccg-choose-1")
     click("ccg-fight")
     assert page.locator(".hostile.occupied").count()==1
@@ -159,6 +170,8 @@ with sync_playwright() as pw:
         assert "Легенда" in page.locator("#dialog").inner_text()
         click("close")
     assert ev("library.book.cleared") == 1
+    assert page.locator('.route-tools [data-a="ccg-market"]').count()==1
+    assert page.locator('.route-tools button').count()==1
     assert "Ошейник" in page.locator(".nb-scene").inner_text()
     click("ccg-back")
     click("ccg-role-1")
@@ -229,7 +242,7 @@ with sync_playwright() as pw:
         delete s.atlas.acts;
     }""")
     book()
-    click("ccg-enter")
+    # A started story opens on its chapter, without the class screen.
     assert "Третья миска" in page.locator(".nb-scene").inner_text()
     click("ccg-choose-0")
     click("ccg-fight")

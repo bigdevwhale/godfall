@@ -49,7 +49,8 @@ const bookWorld=(()=>{
     A.addCards(cards);
     cards.forEach((c,i)=>{
       c.legend=A.isLegend(i);
-      if(i>=12 && i<78 && (i<36 || i>=54) && c.cost>=2)c.base.hit=(c.base.hit||0)+2;
+      // The hound already brings a spirit and a shield, so it gets less extra damage.
+      if(i>=12 && i<78 && (i<36 || i>=54) && c.cost>=2)c.base.hit=(c.base.hit||0)+(i===13?1:2);
       c.kind??=[5,9,12,17,18,19,23,29,30,32,33,38,42,50,51,54,56,59,63,64,69,70,72,75].includes(i)?"spell":
         [6,21,34,52,58,71].includes(i)?"relic":[10,14,25,31,44,55,61,73].includes(i)?"trap":
         [24,35,45,57,60,62,68,74,77].includes(i)?"curse":"unit";
@@ -137,11 +138,19 @@ const bookWorld=(()=>{
     39:"Ян повторяет первую карту хода. Огонь усиливает его удар на 4, Лес даёт 6 щита, Тень лечит на 5."
   };
   const enemySkills=["Если переживает схватку, получает +1 к атаке.","Если проход открыт, добавляет 1 к удару.","Каждый живой лич усиливает соседей на 1.","Волк в открытом ряду добавляет 1 к удару.","Получает на 1 урон меньше при столкновении.","При гибели добавляет 2 к удару врага."];
-  function create(s,b,hp){
+  // Name, enemy health, order damage, randomness of enemy choices. Level 1 is the original balance.
+  const levels=[
+    ["Ученик",.8,.75,10,"У врага на 20% меньше ОЗ, его приказы бьют на четверть слабее, он чаще ошибается."],
+    ["Тактик",1,1,5,"Обычные правила."],
+    ["Стратег",1.08,1.08,2,"У врага на 8% больше ОЗ, его приказы бьют на 8% сильнее, он почти всегда выбирает лучший ход."]
+  ];
+  const vigor=(level,hp)=>Math.round(hp*levels[level][1]);
+  const might=b=>levels[b.war.level??1][2];
+  function create(s,b,hp,level=1){
     const guild=b.side!=null?[2,3,4][b.side]:[0,1,4,2,3,4,5,1,5,1,3,2,4,0,3,5,2,1,0,4,5,2,3,1,3,4,0,5,2,3,1,4,5,3,0,2,4,1,3,5][b.n];
     const g=(guild+(b.side==null && b.n%2?b.branch:0))%6;
     const profile=s.atlas.heroes[b.role];
-    b.war={guild:g,hp,school:A.school(s),heat:0,seals:0,rune:0,perks:profile.perks.slice(),memory:{},dead:[],spoken:[],covered:false,triples:0,
+    b.war={guild:g,hp,level,school:A.school(s),heat:0,seals:0,rune:0,perks:profile.perks.slice(),memory:{},dead:[],spoken:[],covered:false,triples:0,
       stock:guilds[g][3].concat([6,7,8,9,9,6+(b.n%3)]),hand:[],spent:[],exile:[],order:6,
       relic:false,poison:0,traps:0,curse:0};
     b.war.imprints={};
@@ -191,7 +200,7 @@ const bookWorld=(()=>{
       return hit+Math.min(w.hp-b.enemy,heal)*1.5+shield*(b.enemy<w.hp/2?1.3:.55)+(id===9?special:0);
     };
     const take=units=>{
-      const choices=hand.filter(id=>(id<6)===units).map(id=>[id,rank(id)+Math.random()*5]);
+      const choices=hand.filter(id=>(id<6)===units).map(id=>[id,rank(id)+Math.random()*levels[w.level??1][3]]);
       const id=choices.sort((a,c)=>c[1]-a[1])[0][0];
       hand.splice(hand.indexOf(id),1);w.spent.push(id);return id;
     };
@@ -213,7 +222,7 @@ const bookWorld=(()=>{
     const w=b.war;
     const [name,hit,ward=0,heal=0]=moves(b)[w.order-6];
     const scale=[1.18,1.55,1.43,1.34,1.28,.91,1,.85,1.1,1.05,1.13,.94,1,.96,.93,.76][b.n]??.95;
-    const move={name,hit:Math.round(hit*scale)+Math.floor((b.turn-1)/3)*2+w.poison,ward:Math.ceil(ward*.75),heal};
+    const move={name,hit:Math.round(hit*scale*might(b))+Math.floor((b.turn-1)/3)*2+w.poison,ward:Math.ceil(ward*.75),heal};
     if(b.side===1)move.hit+=2*Math.max(0,b.chain.length-2);
     if(b.side===2)move.ward+=3*b.field.ours.filter(u=>!u).length;
     if(b.side==null && b.n===3 && b.swapped)move.ward+=4;
@@ -287,7 +296,7 @@ const bookWorld=(()=>{
   }
   function validWar(b){
     const w=b.war;
-    if(!w || !b.field || !b.pack || !Array.isArray(b.pack) || !num(w.guild,5) || !num(w.hp,200) || !w.hp || !num(w.order,9) || w.order<6 ||
+    if(!w || !b.field || !b.pack || !Array.isArray(b.pack) || !num(w.guild,5) || !num(w.level??1,2) || !num(w.hp,200) || !w.hp || !num(w.order,9) || w.order<6 ||
        !num(w.poison,4) || !num(w.traps,2) || !num(w.curse,3) || typeof w.relic!=="boolean" ||
        !num(w.triples,1000) || typeof w.covered!=="boolean" || !memory(w.memory) || !voices(w.spoken) ||
        !list(w.perks,3,v=>v===null || num(v,1)) || ![w.stock,w.hand,w.spent,w.dead,w.exile].every(Array.isArray) ||
@@ -302,5 +311,5 @@ const bookWorld=(()=>{
     pool.sort();
     return pool.join()===guilds[w.guild][3].concat([6,7,8,9,9,6+(b.n%3)]).sort().join();
   }
-  return {legends,missions,talents,kinds,guilds,bosses,enemySkills,expand,cap,fresh,train,buy,veteran,settle,coda,page,create,moves,reinforce,order,clash,fallen,valid,validWar};
+  return {legends,levels,vigor,might,missions,talents,kinds,guilds,bosses,enemySkills,expand,cap,fresh,train,buy,veteran,settle,coda,page,create,moves,reinforce,order,clash,fallen,valid,validWar};
 })();

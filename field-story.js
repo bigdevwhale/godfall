@@ -9,7 +9,7 @@ const fieldStory = (() => {
   const chapters = [
     {
       title: "Брод на рассвете",
-      art: ["road", 2],
+      art: ["ford", 0],
       land: 0,
       foe: "Сержант без имени",
       pic: 1,
@@ -283,7 +283,7 @@ const fieldStory = (() => {
     defend: "Защитите маяк до конца 7-го хода.",
     capture: "Удерживайте оба алтаря три хода подряд. Оставляйте на каждом своего бойца до начала следующего хода.",
     escort:
-      "Доведите повозку до правого края. Если в конце хода рядом есть союзник, повозка получает 3 щита и едет на клетку вперёд. Освободите ей дорогу.",
+      "Доведите повозку до правого края. Если в конце хода рядом есть союзник, повозка получает 5 щита и едет на клетку вперёд. Освободите ей дорогу.",
     escape: "Выведите героя к правому краю поля.",
     siege: "Уничтожьте обе башни.",
     hunt: "Убейте отмеченного гонца до конца 6-го хода.",
@@ -574,9 +574,106 @@ const fieldStory = (() => {
       ...tiles,
     };
   }
+  // Key chapters are laid out by hand. The rest of the campaign reuses the shared maps and formations.
+  const crafted = {
+    // A village street. The doors are gone, so the side yards open with one blow.
+    8: {
+      deck: [1, 1, 2, 2, 10, 10, 9, 9, 5, 5, 16, 123],
+      units: [[1, P(6, 1)], [2, P(7, 4)]],
+      walls: [P(3, 0), P(5, 0), P(3, 4), P(5, 4), P(3, 5), P(5, 5)],
+      fragile: [P(4, 0), P(4, 4)],
+      mana: [P(2, 3)],
+      height: [P(3, 1)],
+      tip: "Улица прямая. Идите рядом с повозкой и расчищайте дорогу.",
+    },
+    // Fog rolls in from the sea. Archers hold the rise in front of the beacon.
+    12: {
+      deck: [2, 2, 8, 8, 11, 11, 5, 5, 145, 141, 143, 10],
+      units: [[2, P(5, 1)], [8, P(6, 4)]],
+      mist: [...row(0, 4, 5), ...row(2, 4, 5), ...row(3, 5), ...row(5, 5, 6)],
+      bog: [P(3, 4), P(4, 4), P(3, 5), P(4, 5)],
+      height: [P(2, 1), P(2, 3)],
+      mana: [P(1, 4)],
+      waves: [[1, [P(4, 0), P(5, 4), P(5, 2), P(6, 5)], 3, 3], [3, [P(4, 2), P(4, 0), P(5, 5), P(5, 1)], 8, 3], [4, [P(4, 1), P(5, 3), P(5, 0), P(6, 4)], 3, 3]],
+      tip: "Туман ослабляет дальние удары. Встаньте на высоту и не пускайте врага к маяку.",
+    },
+    // The river cuts the board. One bridge, one pair of ferry portals.
+    15: {
+      deck: [1, 1, 4, 4, 7, 7, 16, 28, 132, 136, 130, 126],
+      units: [[4, P(6, 1)], [1, P(6, 4)], [130, P(7, 0)]],
+      bog: [P(4, 0), P(4, 1), P(4, 4), P(4, 5), P(5, 0), P(5, 5)],
+      portal: [P(2, 5), P(6, 0)],
+      mana: [P(2, 2)],
+      height: [P(3, 3)],
+      tip: "Мост посередине. Паром с нижнего берега выводит во фланг Перевозчице.",
+    },
+    // Two ruts lead through a gorge. The heights look down on the road.
+    16: {
+      deck: [0, 0, 3, 3, 1, 1, 10, 10, 9, 9, 121, 117],
+      units: [[3, P(6, 1)], [1, P(6, 4)]],
+      hp: 24,
+      atk: 2,
+      rng: 1,
+      walls: [P(3, 0), P(4, 0), P(5, 0), P(3, 5), P(4, 5), P(5, 5)],
+      fragile: [P(5, 1), P(5, 4)],
+      height: [P(3, 1), P(4, 4)],
+      mana: [P(2, 3), P(4, 3)],
+      tip: "Дорога зажата скалами. Займите высоту стрелком и ведите обоз по колее.",
+    },
+    // A print shop. Type cases form a counter that raiders have to break.
+    18: {
+      deck: [0, 0, 3, 3, 9, 9, 6, 24, 119, 114, 121, 117],
+      units: [[0, P(6, 1)], [3, P(6, 4)], [0, P(5, 2)]],
+      walls: [P(3, 0), P(3, 5)],
+      fragile: [P(3, 1), P(3, 4)],
+      fire: [P(5, 0), P(5, 5)],
+      mana: [P(2, 3)],
+      waves: [[1, [P(4, 0), P(5, 4), P(6, 3), P(6, 1)], 3, 3], [3, [P(4, 1), P(4, 4), P(5, 3), P(6, 5)], 3, 3], [4, [P(4, 0), P(5, 1), P(4, 5), P(5, 4)], 0, 3]],
+      tip: "Шкафы с литерами держат поджигателей, пока целы. Закройте проход в центре.",
+    },
+    // A pillared throne hall with two seals in the aisle.
+    23: {
+      deck: [3, 3, 4, 4, 6, 6, 15, 24, 116, 118, 126, 129],
+      units: [[4, P(6, 1)], [4, P(6, 3)], [3, P(6, 4)]],
+      walls: [P(3, 1), P(5, 1), P(3, 4), P(5, 4)],
+      altar: [P(4, 2), P(4, 3)],
+      fire: [P(4, 0), P(4, 5)],
+      mana: [P(2, 1), P(2, 4)],
+      tip: "Печати в проходе дают щит. Займите их раньше стражи короля.",
+    },
+    // The school roof. Gaps on both sides leave a narrow way to the loudspeaker.
+    28: {
+      deck: [2, 2, 8, 8, 0, 0, 11, 11, 116, 143, 130, 118],
+      units: [[2, P(6, 1)], [8, P(6, 4)], [2, P(7, 0)]],
+      void: [P(3, 0), P(4, 0), P(3, 5), P(4, 5), P(5, 3)],
+      height: [P(2, 1), P(2, 3), P(6, 2)],
+      mana: [P(1, 4)],
+      waves: [[1, [P(5, 0), P(5, 5), P(6, 3), P(6, 1)], 3, 3], [3, [P(4, 1), P(4, 4), P(5, 2), P(6, 0)], 8, 3], [4, [P(5, 0), P(4, 3), P(5, 5), P(5, 1)], 3, 3]],
+      tip: "Провалы сужают крышу. Встретьте врага у края и держите стрелков на высоте.",
+    },
+    // The classroom. Rows of desks, a chalk circle and two empty places.
+    31: {
+      deck: [2, 2, 5, 5, 8, 8, 11, 11, 35, 137, 143, 118],
+      units: [[2, P(6, 1)], [4, P(6, 3)], [8, P(6, 4)]],
+      fragile: [P(3, 1), P(5, 1), P(3, 4), P(5, 4)],
+      altar: [P(4, 2)],
+      grave: [P(6, 0), P(6, 5)],
+      mana: [P(1, 1), P(1, 4)],
+      height: [P(2, 0), P(2, 5)],
+      tip: "Парты ломаются с одного удара. Меловой круг в центре даёт щит каждый ход.",
+    },
+  };
+  const terrain = ["bog", "ice", "altar", "portal", "mist", "fragile", "grave", "height", "void", "waves"];
+  function craft(n, base) {
+    const own = crafted[n];
+    if (!own) return base;
+    const c = { ...base, walls: [], fire: [], mana: [] };
+    for (const key of terrain) delete c[key];
+    return Object.assign(c, own);
+  }
   tales.forEach((t, i) => {
     const n = i + 8,
-      c = chapter(n, t);
+      c = craft(n, chapter(n, t));
     if (alternatives[n]) c.alt = chapter(n, alternatives[n], true);
     chapters.push(c);
     // Each victory unlocks a tactical card, in addition to the chosen reward.

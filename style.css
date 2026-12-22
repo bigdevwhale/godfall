@@ -5656,3 +5656,424 @@ button.dossier-chip:hover,button.dossier-chip:focus-visible {border-color:#f0c97
   #root .fd-combat .combathead>.undo {padding-inline:7px;min-width:50px}
   #root .fd-combat .combathead>span {min-width:0;line-height:1.05;font-size:11px}
 }
+
+/* «Хроника рубежа» on a phone: one row of cards, the freed height goes to the board. */
+@media (orientation:portrait) and (max-width:640px) {
+  #root:has(.fd-combat) {--card-height:clamp(118px,18.5dvh,172px);--total-hand:calc(var(--card-height) + 12px)}
+  #root:has(.fd-combat) .bottom .hand {grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:6px 0 0}
+  #root:has(.fd-combat) .hand .card {grid-column:auto;max-width:none;max-height:none;width:100%}
+  #root:has(.fd-combat) .hand .card > .miniature {height:33%}
+  #root:has(.fd-combat) .hand .card > b {top:33%;height:21%;font-size:clamp(11px,3.1vw,14px);line-height:1;overflow-wrap:anywhere}
+  #root:has(.fd-combat) .hand .card > .effect {top:54%;height:auto;max-height:43%;font-size:clamp(10.5px,2.8vw,14px);line-height:1.08;padding-inline:2px;-webkit-line-clamp:4}
+  #root .fd-combat .combathead > span {font-size:13px}
+  #root .fd-combat .fd-chief,#root .fd-combat .fd-life em {font-size:13px}
+  #root .fd-combat .fd-tag {font-size:11px}
+}
+@media (orientation:portrait) and (max-width:640px) and (min-height:730px) {
+  .fd-combat .field-window {--depth-ratio:1000/900}
+  #root:has(.fd-combat) .hand .card > .effect {-webkit-line-clamp:6}
+}
+
+.nb-choices.nb-levels {display:grid;grid-template-columns:1fr}
+.nb-levels .nb-button {width:100%;text-align:left}
+
+/* Both card modes · legible hands, reachable commands, one shared header. */
+.nb:not(.table-game):not(.nb-editor)>.nb-bar {margin-bottom:auto}
+.nb:not(.table-game):not(.nb-editor)>:last-child {margin-bottom:auto}
+.fd.nb-roster {text-align:center}
+.fd.nb-roster .fd-stats {justify-content:center}
+.nb-level {font-size:.92em;min-height:40px}
+.nb-tools .nb-button {font-size:.94em;padding:.35em .75em}
+.fd-more {font-size:.95em}
+.fd-total {display:flex;flex-wrap:wrap;align-items:baseline;gap:.2em 1em}
+.fd-total small {font:500 .85em var(--type);color:#dac8ad}
+.fd-list {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(48%,185px),1fr));gap:.4em}
+.fd-chip {display:flex;align-items:center;gap:.4em;padding:3px .5em 3px 3px;text-align:left;border-left:3px solid var(--suit)}
+.fd-chip>:is(.art,.miniature) {position:relative;flex:0 0 38px;width:38px;height:36px;overflow:hidden}
+.fd-chip>b {flex:1;min-width:0;font-size:.92em;line-height:1.05}
+.fd-chip>em {font-style:normal;color:#ffe0a0}
+.fd-cost {display:flex;align-items:center;color:#9fe0ff}
+.fd .nb-toolbar {text-align:center}
+.nb-toolbar .nb-tabs {flex-wrap:wrap;row-gap:0}
+.nb-toolbar .nb-link,.nb-item>div>b {white-space:nowrap}
+.fd .fd-card {font-size:max(.82em,13px)}
+.fd .fd-card>small,.fd .fd-bonus {font-size:max(.88em,12px);letter-spacing:0}
+.fd-brief .fd-stats {justify-content:center}
+.nb-roster .nb-actions button.primary {padding-inline:2.5em}
+.fd-pick:disabled {opacity:1;filter:none!important}
+.fd-pick:disabled :is(.miniature,.art) {filter:saturate(.4) brightness(.7)}
+.fd-brief p {margin:.25em 0;font-size:.92em;line-height:1.25;color:#ddd3c0}
+.fd-brief b {color:#f0d7a6}
+
+/* Dark lettering on a lit plaque, pale lettering on a dimmed one. */
+:is(.nb,.bottom) button.primary {white-space:nowrap}
+:is(.nb,#root:has(.fd-combat) .bottom,#dialog:has(.hand-actions,.skill-page)) button.primary:enabled {
+  color:#1b0c02;text-shadow:0 0 3px #ffe9b5,0 0 7px #ffdf9c,0 1px #fff6}
+:is(.nb,#root:has(.fd-combat) .bottom,#dialog:has(.hand-actions,.skill-page)) button.primary:enabled>.gilt {filter:brightness(1.16)}
+:is(.nb,#root:has(.fd-combat) .bottom,#dialog:has(.hand-actions,.skill-page)) button.primary:disabled {
+  opacity:1;filter:none;color:#d9d0c1;text-shadow:0 1px 3px #000,0 0 5px #000}
+:is(.nb,#root:has(.fd-combat) .bottom,#dialog:has(.hand-actions,.skill-page)) button.primary:disabled>.gilt {filter:grayscale(.9) brightness(.42)}
+
+/* Hand of «Хроника рубежа»: body, effect, then the suit it follows. */
+#root .fd-hand .effect {display:flex;flex-direction:column;gap:.16em;justify-content:flex-start;overflow:hidden;top:63%;height:36%}
+.fd-hand .fd-body {display:flex;justify-content:center;gap:.5em;font-weight:700;color:#ffe9bd}
+.fd-hand .fd-body span {white-space:nowrap}
+.fd-hand .fd-after {color:#d8ccb8;border-top:1px solid #ceb07e55;padding-top:.12em}
+#root .fd-hand .fd-after b {position:static;font:inherit;font-weight:700;color:var(--suit);letter-spacing:0}
+.fd-hand .fd-after.ready {color:#abf2dc;font-weight:700}
+.fd-hand>.nb-suit {position:absolute;z-index:2;right:4%;top:4%;padding:.05em .35em;font:700 12px/1.2 var(--type);background:#100d12e0;border-bottom:1px solid var(--suit)}
+.fd-hand>.nb-suit.nb-suit {color:var(--suit)}
+#root .fd-hand .combo-star {right:auto;left:26%}
+@media (min-width:951px) {
+  #root:has(.fd-combat) .hand .card>.miniature {height:36%}
+  #root:has(.fd-combat) .hand .card>b {top:37%;height:15%}
+  #root:has(.fd-combat) .hand .card>.effect {top:53%;height:45%;font-size:clamp(12px,1.62vh,17px);line-height:1.1}
+}
+@media (max-width:760px),(orientation:landscape) and (max-height:660px),(orientation:portrait) {
+  #root .fd-combat aside .fd-brief {display:none}
+  #root .fd-combat .right .fd-marks:not(.fd-stock) {display:block;font-size:12px;margin:0;flex:0 1 32%}
+}
+
+/* The main command stays on screen while the chapter scrolls. */
+@media (max-width:680px),(max-height:660px) {
+  .nb-story>.nb-actions,.fd-go {position:sticky;bottom:0;z-index:6;padding:6px 0;background:linear-gradient(transparent,#12151b 9px)}
+  .nb-story>.nb-actions .primary {font-size:15px}
+}
+
+@media (orientation:portrait) and (max-width:640px) {
+  #root:has(.fd-combat) {grid-template-rows:0 minmax(0,1fr) 44px 42px auto;--card-height:clamp(140px,22.5dvh,206px)}
+  #root:has(.fd-combat) .hand .card>.miniature {height:29%}
+  #root:has(.fd-combat) .hand .card>b {top:29%;height:17%}
+  #root:has(.fd-combat) .hand .card>.effect {top:47%;height:52%;max-height:none;font-size:clamp(11px,3vw,14px);line-height:1.06;letter-spacing:-.01em}
+  .fd-hand>.nb-suit {font-size:11px;top:auto;bottom:72%;right:3%}
+  .nb-grid {grid-template-columns:repeat(3,minmax(0,1fr));gap:9px 7px}
+  .nb-grid .nb-item .nb-button {width:36px;min-height:42px}
+  .nb-toolbar .nb-line {font-size:13px;margin-top:.35em}
+  .nb-toolbar .nb-line b {margin-right:.35em}
+  .nb-tools .nb-button {font-size:13px;padding:.3em .5em}
+}
+
+/* 2D figures on a phone wear the same round medals as the table in «Книга имён». */
+@media (max-width:640px),(max-height:540px) {
+  #root .fd-combat .board .unit b {width:auto;min-width:1.45em;height:1.45em;padding:0 .12em;bottom:0;border:1px solid #b69158;border-radius:1em;font:700 clamp(12px,min(3.5vw,3.9vh),16px)/1 var(--type);letter-spacing:-.02em;text-shadow:0 1px 2px #000}
+  #root .fd-combat .board .unit .pow {left:0;background:radial-gradient(at 48% 20%,#956221,#472717 75%);color:#fff3af}
+  #root .fd-combat .board .unit .hp {right:0;background:radial-gradient(at 48% 20%,#d13a2a,#591014 75%);color:#fff}
+}
+
+@media (orientation:landscape) and (max-height:660px) {
+  #root .fd-combat aside :is(.fd-unit,.fd-tip,.fd-log,.fd-stock,h3) {display:none}
+  #root .fd-combat .fd-chief {flex:0 1 50%;font-size:13px;line-height:1;min-width:0}
+  #root .fd-combat .right .fd-chief {flex:0 1 66%}
+  #root .fd-combat .fd-chief>.art {flex-basis:32px;height:32px}
+  #root .fd-combat .fd-chief>span {min-width:0}
+  #root .fd-combat .fd-chief b {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #root .fd-combat .fd-life {height:15px}
+  #root .fd-combat .fd-life em {font-size:13px;line-height:15px}
+  .nb.nb-roster {align-content:start}
+}
+@media (orientation:landscape) and (max-height:660px) and (min-width:540px) {
+  #root:has(.fd-combat) {grid-template-rows:0 44px 38px minmax(0,1fr)}
+  #root:has(.fd-combat) .hand .card>.miniature {height:28%}
+  #root:has(.fd-combat) .hand .card>b {top:28%;height:15%;font-size:13px}
+  #root:has(.fd-combat) .hand .card>.effect {top:44%;height:54%;font-size:clamp(11px,3.1vh,14px);line-height:1.05}
+  .fd-hand>.nb-suit {font-size:11px}
+}
+
+/* Hand of «Книга имён» on a phone: cards side by side instead of overlapping. */
+@media (orientation:portrait) and (max-width:640px),(orientation:landscape) and (max-height:690px) {
+  .fan .nb-card>.miniature,.fan .nb-card>.faces,.fan .nb-card.nb-legend>.art {height:36%}
+  .fan .nb-card>b {top:37%;height:20%;display:grid;place-items:center;white-space:normal;line-height:.98;font-size:min(14px,calc(150cqw/var(--word)))}
+  .fan .nb-card>b+span {top:57.5%;font-size:13px}
+  .fan .nb-bonus {top:67.5%;width:94%;font-size:12px;line-height:1.05}
+  .fan .nb-bonus>span {font-size:1em}
+  .fan .nb-card>.nb-suit {top:auto;bottom:64%;right:4%;font-size:11px}
+  .fan .nb-card>small {font-size:12px;bottom:3%}
+  .fan .nb-card:has(.mark-atk)>small {display:none}
+}
+@media (orientation:portrait) and (max-width:640px) {
+  .fan {--cw:min(18.4vw,16dvh);margin-block:2dvh}
+  .fan-slot {margin-inline:.35vw}
+  .fan .nb-card {aspect-ratio:.53}
+  .in-hand {transform:translateY(calc(var(--sag)*.3dvh)) rotate(calc(var(--step)*1.5deg))}
+  .hero-power {min-height:36px;padding:0 .6em;font-size:14px;margin-block:-3px;text-align:left}
+}
+.table-foot {justify-content:space-between;width:min(100%,30em);margin:auto}
+.nb .table-foot button {min-height:40px;padding:0 .7em;white-space:nowrap}
+.table-foot .war-link {border:1px solid #6da79c88;border-radius:1.2em;text-decoration:none}
+@media (orientation:landscape) and (max-height:690px) {
+  .table-foot {margin:0}
+  .table-foot {gap:0;padding-right:1em}
+  .nb .table-foot button {min-height:36px;font-size:12px;padding:0 .45em;flex:none}
+}
+
+/* Long card texts end with an ellipsis; the suit condition always stays visible. */
+#root .fd-hand .fd-text-line {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;flex:none;overflow-wrap:anywhere}
+#root .fd-hand .fd-after {flex:none;overflow-wrap:anywhere}
+@media (min-width:951px) {
+  #root .fd-hand .fd-body+.fd-text-line {-webkit-line-clamp:2}
+}
+@media (orientation:portrait) and (max-width:640px) {
+  #root .fd-hand .fd-text-line {-webkit-line-clamp:4}
+  #root .fd-hand .fd-body+.fd-text-line {-webkit-line-clamp:3}
+  #root:has(.fd-combat) .bottom .finish button.primary {width:auto;padding-inline:2.2em;font-size:14px}
+  .nb-story>.nb-actions .primary {padding-inline:2.5em}
+  .fd-chip {gap:.25em;padding-right:.35em}
+  .fd-chip>:is(.art,.miniature) {flex-basis:32px;width:32px}
+  .fd-chip>b {font-size:.88em}
+  .fan .nb-card {aspect-ratio:.5}
+}
+@media (orientation:portrait) and (max-width:640px) and (max-height:729px) {
+  #root .fd-hand .fd-text-line {-webkit-line-clamp:3}
+  #root .fd-hand .fd-body+.fd-text-line {-webkit-line-clamp:2}
+}
+@media (orientation:landscape) and (max-height:660px) {
+  #root .fd-hand .fd-text-line {-webkit-line-clamp:3}
+  #root .fd-hand .fd-body+.fd-text-line {-webkit-line-clamp:2}
+}
+@media (orientation:portrait) and (max-width:640px),(orientation:landscape) and (max-height:690px) {
+  .fan .nb-card>b {top:36.5%;height:20%;font-size:min(13px,calc(145cqw/var(--word)))}
+  .fan .nb-card>b+span {top:57%}
+  .fan .nb-bonus {top:68%}
+}
+
+/* The first chapters carry a lesson and a choice, so difficulty shares a row with the rewards. */
+@media (orientation:portrait) and (max-width:680px) {
+  .nb-story .nb-versus {flex-flow:row wrap;gap:.3em .9em}
+  .nb-story .nb-versus>b {flex:0 0 100%}
+  .nb-story .nb-scene:has(~.nb-tip)>div:first-child {max-height:15dvh}
+  .nb-story .nb-scene:has(~.nb-tip) .nb-prose {padding:.6em .85em}
+}
+
+/* Carved controls for both card modes: painted stone, gilded rims and medallions
+   cut from the reliquary sheet. Nine-slice borders keep the corners in proportion. */
+:is(#root,#dialog) .nb-button {
+  --cut:13px;border:1px solid transparent;border-radius:0;background:none;box-shadow:none;outline:0;color:#f3dfba;
+  border-image:url(assets/ui-slab.png) 100 fill/var(--cut) stretch;text-shadow:0 1px 2px #000,0 0 4px #000;
+  padding:.6em .95em;
+}
+:is(#root,#dialog) .nb-button:is(.nb-on,.chosen,.current) {
+  border-image-source:url(assets/ui-slab-lit.png);color:#fff0c6;filter:drop-shadow(0 0 6px #f0a94a77);opacity:1}
+:is(#root,#dialog) .nb-button:enabled:active {filter:brightness(1.35);transform:translateY(1px)}
+@media (hover:hover) {:is(#root,#dialog) .nb-button:enabled:hover {filter:brightness(1.25)}}
+
+/* Short commands wear the stone twin of the golden plaque. */
+:is(#root,#dialog) :is(.route-tools,.nb-actions,.fd-actions,.duel-commands,.nb-tools,.nb-toolbar,.hand-actions,.fd-acts)>.nb-button,
+#root .nb-toolbar .nb-tabs>.nb-button,#root .nb-button.nb-level,#root .nb-link.war-link,#root .war-link {
+  --tip:29px;border:1px solid transparent;border-radius:0;background:none;box-shadow:none;outline:0;
+  border-image:url(assets/ui-stone.png) 0 113 fill/0 var(--tip) stretch;padding:.5em 1.75em;text-shadow:0 1px 2px #000,0 0 4px #000;
+}
+:is(#root,#dialog) :is(.route-tools,.nb-actions,.fd-actions,.duel-commands,.nb-tools,.nb-toolbar,.hand-actions,.fd-acts)>.nb-button:is(.nb-on,.chosen),
+#root .duel-commands>.nb-button.nb-pass {border-image-source:url(assets/ui-stone-lit.png);color:#fff0c6}
+#root .war-link {--tip:26px;color:#a9e3dd;padding:.4em 1.9em}
+#root .route-tools {gap:.3em 0}
+#root .route-tools>.nb-button {--tip:25px;padding:.45em 1.3em}
+
+/* Medallions: chapter numbers and the deck counter. */
+#root .nb-node,#root .nb-item>div>.nb-button,.journey-map .nb-node {
+  border:2px solid transparent;border-radius:50%;border-image:none;color:#f0d9ac;padding:0;
+  background:radial-gradient(circle at 42% 28%,#4a4143,#1c1a20 62%,#0d0c10) padding-box,
+    conic-gradient(#fff0b7,#a5763b 13%,#5a391b 27%,#ffd68e 40%,#74522e 55%,#fbc56f 70%,#6b431f 84%,#ffebb0) border-box;
+  box-shadow:0 2px 5px #000b,inset 0 0 6px #000;filter:none}
+#root .nb-node.nb-on,.journey-map .nb-node.nb-on {color:#fff3cf;box-shadow:0 0 12px #f7a94288,0 2px 5px #000b;
+  background:radial-gradient(circle at 42% 28%,#c06a2c,#5e2a12 62%,#2c1108) padding-box,
+    conic-gradient(#fff6cf,#d79c4c 13%,#8a5a2a 27%,#ffe3a8 40%,#a5763b 55%,#ffd98c 70%,#8a5a2a 84%,#fff2c4) border-box}
+#root .nb-node:disabled {opacity:.5}
+#root .nb-item>div>.nb-button {position:relative;width:36px;height:36px;min-height:36px;font-size:20px;line-height:1;flex:none}
+#root .nb-item>div>.nb-button:after {content:"";position:absolute;inset:-7px -5px}
+#root .nb-item>div,#root .nb-item>b,#root .nb-prize>b {
+  border:1px solid transparent;background:none;border-image:url(assets/ui-slab.png) 100 fill/9px stretch;padding:5px 7px}
+#root .nb-prize>b {border-image-source:url(assets/ui-slab-lit.png);padding:.55em .2em}
+
+/* Blocks of text and pictures. */
+#root .nb-scene,#root .fd-foe,#root .fd-ending,:is(#root,#dialog) .rule-row,#dialog .journey-list>*,#dialog .duelist {
+  border:1px solid transparent;border-radius:0;background:none;box-shadow:none;
+  border-image:url(assets/ui-slab.png) 100 fill/22px stretch}
+#root .nb-scene {padding:9px}
+#root .nb-scene>.nb-prose {padding:.9em 1em 1em}
+#root .fd-foe {padding:.75em .9em}
+#root .fd-ending {padding:1em 1.2em}
+#root .nb-toolbar {border:1px solid transparent;border-image:url(assets/ui-slab.png) 100 fill/18px stretch;background:none;padding:12px 8px 8px;box-shadow:none}
+#root .nb-hero {border:0;outline:0;isolation:isolate;background:none}
+#root .nb-hero:after,#root .fd-page>.painting:after,#root .fd-result>.painting:after,#root .nb-scene>div:first-child:after {
+  content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border:1px solid transparent;
+  border-image:url(assets/ui-rim.png) 100/25px stretch}
+#root .nb-scene>div:first-child,#root .fd-page>.painting,#root .fd-result>.painting {position:relative}
+#root :is(.fd-page,.fd-result)>.painting {border:0}
+#root .nb-current {outline:0;filter:drop-shadow(0 0 7px #f7b75599) brightness(1.1)}
+#root .nb-current:after {filter:brightness(1.4)}
+
+/* Tabs are marked by a gilded thread with a lozenge instead of a plain underline. */
+#root .nb-link.nb-on,#dialog .nb-link.nb-on {border:0;box-shadow:none;color:#fff1cd;padding-bottom:.6em;
+  background:radial-gradient(circle,#ffe3a1 38%,#a5763b 46% 60%,transparent 64%) 50% 100%/9px 9px no-repeat,
+    linear-gradient(90deg,transparent,#dca959 25% 42%,transparent 43% 57%,#dca959 58% 75%,transparent) 50% calc(100% - 4px)/100% 1px no-repeat}
+
+/* Cards in the «Хроника рубежа» collection keep the frame of a hand card. */
+#root .fd-pick {border:0;background:none;padding:0}
+#root .fd-card,#dialog .fd-card {isolation:isolate;position:relative;padding:9px 9px 11px;border:1px solid transparent;
+  border-image:url(assets/ui-slab.png) 100 fill/17px stretch}
+#root .fd-pick.chosen,#root .fd-pick.owned {outline:0}
+#root .fd-pick.chosen .fd-card {border-image-source:url(assets/ui-slab-lit.png);filter:drop-shadow(0 0 8px #f7b75599)}
+#root .fd-card>.inlay,#dialog .fd-card>.inlay {display:none}
+#root .fd-card>.price {left:0;top:0;background:none}
+#root .fd-pick>i {right:12px;top:12px}
+#root .fd-chip {--cut:9px;padding:6px 9px 6px 7px;border-left-width:1px}
+#root .fd-chip>b {color:var(--suit)}
+
+/* Battle bars of «Хроника рубежа». */
+#root .fd-combat .combathead button.turn-speed {border:2px solid transparent;border-radius:50%;width:36px;height:36px;min-width:36px;min-height:36px;padding:0;flex:none;color:#ffe3a8;
+  background:radial-gradient(circle at 42% 28%,#4a4143,#1c1a20 62%,#0d0c10) padding-box,
+    conic-gradient(#fff0b7,#a5763b 13%,#5a391b 27%,#ffd68e 40%,#74522e 55%,#fbc56f 70%,#6b431f 84%,#ffebb0) border-box}
+#root .fd-combat .fd-hint {border:1px solid transparent;border-radius:0;background:none;box-shadow:none;
+  border-image:url(assets/ui-slab.png) 100 fill/9px stretch}
+@media (max-width:760px),(orientation:landscape) and (max-height:660px),(orientation:portrait) {
+  #root .fd-combat aside {border:1px solid transparent;background:none;border-image:url(assets/ui-slab.png) 100 fill/11px stretch}
+}
+
+@media (orientation:portrait) and (max-width:760px) {
+  /* Chapter numbers in one row of medallions, as in «Книга имён». */
+  #root .fd-steps {grid-template-columns:repeat(8,1fr);gap:4px}
+  #root .fd-step {border:2px solid transparent;border-image:none;border-radius:50%;aspect-ratio:1;min-height:0;padding:0;width:100%;position:relative;
+    background:radial-gradient(circle at 42% 28%,#4a4143,#1c1a20 62%,#0d0c10) padding-box,
+      conic-gradient(#fff0b7,#a5763b 13%,#5a391b 27%,#ffd68e 40%,#74522e 55%,#fbc56f 70%,#6b431f 84%,#ffebb0) border-box}
+  #root .fd-step.current {background:radial-gradient(circle at 42% 28%,#c06a2c,#5e2a12 62%,#2c1108) padding-box,
+      conic-gradient(#fff6cf,#d79c4c 13%,#8a5a2a 27%,#ffe3a8 40%,#a5763b 55%,#ffd98c 70%,#8a5a2a 84%,#fff2c4) border-box}
+  #root .fd-step em {min-width:0;color:inherit}
+  #root .fd-step>.icon {position:absolute;right:-3px;bottom:-3px;width:14px;height:14px;color:#ffe3a1;background:#1c1410;border-radius:50%}
+  #root .fd-acts {gap:3px 0}
+  #root .fd-acts>.nb-button {--tip:27px;padding:.35em 1.8em}
+  #root .fd-actions>.nb-button {padding-inline:1.7em}
+  #root .nb-story .nb-actions>.nb-button {padding:.4em 1.75em}
+  #root .nb-tools>.nb-button {--tip:20px;padding:.35em 1.15em}
+  #root .nb-tools {gap:0;flex-wrap:nowrap}
+  #root .route-tools>.nb-button {--tip:21px;padding:.35em 1.3em;font-size:clamp(11.5px,3.2vw,13px);white-space:nowrap}
+  #root .duel-commands {gap:0}
+  #root .duel-commands>.nb-button {--tip:26px;padding-inline:1.45em;font-size:clamp(13px,3.7vw,15px)}
+  #root .nb-roster .nb-actions>.nb-button {--tip:25px;padding:.4em 1.4em;font-size:.92em}
+  #root .nb-roster .nb-actions>button.primary {padding-inline:2.1em}
+  #root .nb-roster .nb-actions {gap:0;flex-wrap:nowrap}
+  #root .nb-grid .nb-item>div {padding:4px 2px;gap:0}
+  #root .nb-grid .nb-item>div>.nb-button {width:32px;height:32px;min-height:32px}
+  #root .nb-grid .nb-item>div>b {font-size:13px;padding:0}
+}
+@media (orientation:landscape) and (max-height:690px) {
+  #root .duel-commands>.nb-button {--tip:22px;padding:4px 1.6em}
+  #root .war-link {border-image:none;padding:0 .45em;text-decoration:underline;text-underline-offset:.2em}
+  #root .nb-roster .nb-actions>.nb-button {padding-inline:2em}
+}
+#root .duel-commands>.nb-button,:is(#root,#dialog) .hand-actions>.nb-button {white-space:nowrap}
+@media (max-width:680px),(max-height:690px) {#root .nb-actions .nb-button small {display:none}}
+@media (min-width:951px) {#root .fd-page>.painting {max-height:29dvh}}
+/* The narrow battle header has no room for pointed finials beside its labels. */
+@media (max-width:950px) {
+  #root .fd-combat .combathead :is(button:not(.turn-speed),.camera-switch)>.frame {display:none}
+  #root .fd-combat .combathead .camera-switch,#root .fd-combat .combathead>button:has(>.vestment),#root .fd-combat .combathead :not(.camera-switch)>button:has(>.vestment) {
+    border:1px solid transparent;border-image:url(assets/ui-slab.png) 100 fill/9px stretch;padding:0 9px;min-height:36px}
+  #root .fd-combat .camera-switch button[aria-pressed=true] {box-shadow:none;text-decoration:underline;text-underline-offset:.3em}
+}
+
+/* Mode selection: three framed paintings with a carved name plate. */
+#root .mode-card {border:0;border-radius:0;background:none;box-shadow:0 10px 26px #000c;padding:0}
+#root .mode-card:after {inset:-3px;z-index:2;border:1px solid transparent;border-image:url(assets/ui-rim.png) 100/clamp(26px,4.4dvh,46px) stretch}
+#root .mode-card:is(:hover,:focus-visible) {box-shadow:0 0 26px #ffc46a70;outline:0}
+#root .mode-card:is(:hover,:focus-visible):after {filter:brightness(1.35)}
+#root .mode-card:active {filter:brightness(1.15)}
+#root .mode-text>b {
+  --tip:26px;border:1px solid transparent;border-image:url(assets/ui-stone.png) 0 113 fill/0 var(--tip) stretch;
+  color:#ffe6b4;padding:.55em 1.9em;margin-left:-.35em;text-shadow:0 1px 2px #000,0 0 4px #000}
+#root .mode-card:is(:hover,:focus-visible) .mode-text>b {border-image-source:url(assets/ui-stone-lit.png)}
+#root .home .portal,#root .resume-run {
+  --tip:26px;border:1px solid transparent;border-radius:0;background:none;box-shadow:none;outline:0;color:#f3dfba;
+  border-image:url(assets/ui-stone.png) 0 113 fill/0 var(--tip) stretch;text-shadow:0 1px 2px #000,0 0 4px #000}
+#root .home .mode-footer .portal,#root .resume-run {padding:.5em 1.8em;min-height:44px}
+#root .home .portal:is(:hover,:focus-visible),#root .resume-run:is(:hover,:focus-visible) {border-image-source:url(assets/ui-stone-lit.png)}
+@media (orientation:portrait) {
+  #root .mode-text {padding:1.6em 7% 1.05em}
+  #root .mode-text>b {padding:.4em 1.7em;--tip:22px}
+}
+@media (orientation:landscape) and (max-height:640px) {
+  #root .mode-text {padding:1.4em 7% 1.1em}
+  #root .mode-text>b {padding:.45em 1.7em;--tip:22px}
+  #root .home .mode-footer .portal,#root .resume-run {min-height:36px;--tip:21px}
+}
+/* Corner shortcuts above the heroes are too short for pointed ends. */
+#root .home .portal:not(.mode-footer *) {border-image:url(assets/ui-slab.png) 100 fill/10px stretch}
+#root .home .portal:not(.mode-footer *):is(:hover,:focus-visible) {border-image-source:url(assets/ui-slab-lit.png)}
+/* A saved run adds a line, so the three paintings give up a little height. */
+@media (orientation:portrait) {
+  #root .resume-run {min-height:40px}
+  #root .modes:has(.resume-run) .mode-card {height:21dvh}
+  #root .modes:has(.resume-run) .mode-text {padding-block:.8em .75em}
+  #root .modes:has(.resume-run) h1 {height:min(11dvh,19vw)}
+}
+@media (orientation:portrait) and (max-width:350px) {
+  #root .mode-text>span {font-size:12px;max-width:none}
+  #root .modes:has(.resume-run) .mode-text {padding-block:.5em .6em;gap:.16em}
+  #root .resume-run {font-size:12px;padding-inline:1.6em}
+}
+
+/* First screens: open paintings, a hook instead of a genre, and one clear place to begin. */
+.plate-ford {background-image:url(assets/vale-ford.png)}
+.plate-hound {background-image:url(assets/vale-hound.png)}
+.painting:is(.plate-ford,.plate-hound) {background-size:cover;background-position:center}
+.motive {font:italic 500 1.12em/1.3 var(--type);color:#ffe9bf;text-wrap:balance;margin:.2em auto .4em;max-width:44ch}
+.home>.motive {position:relative;z-index:3;text-align:center;margin:0 auto .5dvh;padding:0 1em;max-width:min(94vw,76ch);font-size:clamp(14px,1.95dvh,20px);text-shadow:0 1px 3px #000,0 0 8px #000}
+.hero-style {color:#d5cdbd}
+.hero-style .nb-link {display:inline-block;padding:.35em .2em}
+#root .mode-card {background:#0d1219}
+#root .mode-text>span {min-height:0;color:#efe6d3;font-size:1.04em}
+.mode-place {letter-spacing:.03em!important;text-transform:none!important}
+.mode-first {
+  position:absolute;z-index:3;right:12px;top:11px;padding:.4em 1.7em;font:700 clamp(13px,1.7dvh,17px)/1.2 var(--type);color:#fff0c6;
+  border:1px solid transparent;border-image:url(assets/ui-stone-lit.png) 0 113 fill/0 22px stretch;text-shadow:0 1px 2px #000;filter:drop-shadow(0 0 9px #ff9d3aa0)}
+#root .home.modes>*:not(.embers) {position:relative;z-index:1}
+@media (orientation:portrait) {
+  #root .mode-card .painting,#root .mode-card .painting.plate-book-entry {
+    left:auto;right:var(--shift,0%);top:-3%;width:auto;height:106%;aspect-ratio:1.5;
+    -webkit-mask-image:linear-gradient(90deg,transparent,#000 42%);mask-image:linear-gradient(90deg,transparent,#000 42%)}
+  .mode-world {--shift:-21%}
+  .mode-book-entry {--shift:-17%}
+  #root .mode-text {height:100%;background:linear-gradient(90deg,#0d1219e0 22%,#0d121980 48%,transparent 68%)}
+  #root .mode-text>span {max-width:60%;text-shadow:0 1px 3px #000,0 0 6px #0d1219}
+  #root .mode-text strong {text-shadow:0 1px 3px #000,0 0 9px #0d1219}
+}
+
+/* Embers rise behind the paintings and the pictures breathe. Both stop with reduced motion. */
+.embers {position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.embers i {position:absolute;bottom:-12px;width:5px;height:5px;border-radius:50%;opacity:0;background:radial-gradient(circle,#ffe2a0 20%,#ff8a2c 55%,transparent 72%);box-shadow:0 0 9px 2px #ff7a1f80}
+@media (prefers-reduced-motion:no-preference) {
+  html:not(.still) .embers i {animation:ember 11s linear infinite}
+  html:not(.still) .mode-card .painting {animation:breathe 15s ease-in-out infinite alternate}
+  html:not(.still) .mode-card:nth-child(2) .painting {animation-delay:-6s}
+  html:not(.still) .mode-card:nth-child(3) .painting {animation-delay:-11s}
+  html:not(.still) .mode-first {animation:kindle 1.8s ease-in-out infinite alternate}
+}
+@keyframes ember {0% {transform:translate(0,0);opacity:0} 9% {opacity:.95} 55% {transform:translate(24px,-58dvh);opacity:.7} 100% {transform:translate(-14px,-108dvh);opacity:0}}
+@keyframes breathe {to {scale:1.07}}
+@keyframes kindle {to {filter:drop-shadow(0 0 14px #ffae4ad0) brightness(1.15)}}
+.embers i:nth-child(1) {left:3%;animation-delay:-1s!important;animation-duration:11s!important}
+.embers i:nth-child(2) {left:12%;animation-delay:-7s!important;animation-duration:14s!important}
+.embers i:nth-child(3) {left:24%;animation-delay:-4s!important;animation-duration:10s!important}
+.embers i:nth-child(4) {left:38%;animation-delay:-9s!important;animation-duration:13s!important}
+.embers i:nth-child(5) {left:51%;animation-delay:-2s!important;animation-duration:12s!important}
+.embers i:nth-child(6) {left:63%;animation-delay:-6s!important;animation-duration:15s!important}
+.embers i:nth-child(7) {left:77%;animation-delay:-10s!important;animation-duration:11s!important}
+.embers i:nth-child(8) {left:88%;animation-delay:-3s!important;animation-duration:13s!important}
+.embers i:nth-child(9) {left:96%;animation-delay:-8s!important;animation-duration:10s!important}
+
+#root .mode-text>* {flex:none}
+@media (orientation:portrait) {
+  #root .mode-text>span {max-width:66%}
+  #root .home:not(.modes) {--size:min(43vw,17.7dvh)}
+}
+@media (orientation:portrait) and (max-height:700px) {#root .home:not(.modes) {--size:min(43vw,17.2dvh)}}
+@media (orientation:landscape) and (max-height:640px) {
+  #root .home:not(.modes) {--size:min(19vw,34dvh)}
+  #root .mode-trio .mode-text>span {display:block;font-size:1em}
+  #root .mode-trio .mode-text strong {font-size:1.36em;white-space:nowrap}
+}
+#root .fd-more>.nb-button:only-child {grid-column:1/-1;width:auto;justify-self:center;margin-inline:auto}
+#dialog .duel-profile>.art,#dialog .duel-profile>.heroes {max-width:min(100%,9.5em)}
+@media (orientation:portrait) and (max-height:700px) {
+  #root .home:not(.modes) .champ .details .stats {font-size:9.5px;gap:.3em;justify-content:center;letter-spacing:-.02em}
+}
+@media (min-width:720px) {#root .fd-more>.nb-button:only-child {justify-self:start;margin-inline:0}}

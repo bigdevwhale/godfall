@@ -6,6 +6,36 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [Unreleased]
+
+## [0.12.0] - 2026-12-22
+
+- **Chronicle talents reworked.** Flat bonuses to health, attack, range and steps are gone. Talents now change how a hero plays: step after a strike, push the target, strike twice from one spot, summon inside a grove. Chosen talents keep their slots, so review them before the next battle.
+- **Eight handmade chapters.** Chapters 9, 13, 16, 17, 19, 24, 29 and 32 have their own boards, enemy decks and tips.
+- **Fairer missions.** The cart has 44 health and gains 5 shield near an ally. Beacon defences bring reinforcements that grow with difficulty. Apprentice enemies no longer single out the cart.
+- **Phone layout.** The Chronicle hand fits in one row. Select or hold a card to read long text in full. On phones at least 730 px tall the 3D board and figures are larger.
+- **First screens that tell a story.** Mode cards show their paintings, a one-line hook and where you stopped. Newcomers see where to begin, and "Continue" goes straight back to the chapter or the run.
+- **Heroes introduce themselves.** Every hero has a line from their own story on the selection screen. Card mode rules moved to "Подробнее".
+- **A quieter first chapter.** Closed volumes, the deck, talents and difficulty appear after the first victory in each card mode. Difficulty is also offered after a defeat.
+- **New art.** The hound with the letter and the ford at dawn illustrate the opening chapters of the card modes. Embers and slow camera drift bring the mode screen to life and respect reduced motion.
+- **Carved interface in both card modes and on the mode screen.** Flat rectangles gave way to stone plaques with rubies, gilded slabs, framed portraits and medallions for chapters and counters.
+- **Readable hands in both card modes.** Phone cards in «Книга имён» lie side by side with larger text. Cards in «Хроника рубежа» show their suit, body and suit condition.
+- **«Хроника рубежа» in landscape.** Both heroes' health is fully visible, and the empty strip above the board is gone.
+- **Reachable buttons.** The button that starts a battle stays on screen on phones. Links under the «Книга имён» table are larger, and «Сдаться» stands apart.
+- **Shorter decks and hero choice.** «Хроника рубежа» stacks copies and filters cards by suit and type. Its heroes use the same portrait screen as «Книга имён», where tapping selects and a button confirms.
+- **Clearer details.** Gold and disabled buttons have readable lettering, difficulty is a real button, 2D units wear round medals, and the desktop side panel explains the task and the ground.
+- **Difficulty in «Книга имён».** Choose Ученик, Тактик or Стратег between duels, also after a defeat. Тактик keeps the previous balance and existing saves start on it. Challenge routes always use Тактик.
+- **Gentler start in «Книга имён».** The shop, path map, campfire, deck schools and album open one by one over the first four chapters. Each of the first five chapters teaches one rule. The rules book is shorter. Players past chapter 4 keep everything open.
+- **«Книга имён» balance.** «Верная гончая» deals 1 damage when played instead of 2. The «Безумие» rune label shows the real value of 10.
+- **Audit bot.** The Chronicle bot clears the road for the cart and stops summoning when no enemies are left.
+
+<!-- tg
+Первые экраны теперь рассказывают историю: у каждого режима и героя есть своя завязка.
+Кнопки, панели и карточки обеих карточных игр одеты в резной камень и золото.
+В «Книге имён» появился выбор сложности, а первые главы учат правилам по одному.
+В «Хронике рубежа» переработаны таланты и восемь глав.
+-->
+
 ## [0.11.0] - 2026-12-21
 
 - Expanded «Хроника рубежа» to 32 chapters across four acts. Previous chapter progress, choices and decks carry over.

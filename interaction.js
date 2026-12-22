@@ -31,7 +31,7 @@ function settings() {
     btn("pref-"+i,"<span>"+k+"</span><b>"+v+" ›</b>","option",k+" · "+v+" · изменить")+
     (i===0?'<small>Золотая стрелка на враге показывает остаток ОЗ после удара. Включите подтверждение для подробного прогноза.</small>':"")).join("")+"</div>"+
     (window.Chronicle?"":btn("full","На весь экран","secondary"))+
-    '<div class="guide">'+(screen==="home"?btn("lesson","Обучение")+btn("transfer","Сохранения"):"")+btn("prologue-0","Пролог")+btn("licence","Об игре · 0.8.1")+'</div>',true);
+    '<div class="guide">'+(screen==="home"?btn("lesson","Обучение")+btn("transfer","Сохранения"):"")+btn("prologue-0","Пролог")+btn("licence","Об игре · 0.12.0")+'</div>',true);
   dialog.querySelector(".folio").scrollTop=before;
 }
 function switchOption(i) {
@@ -257,7 +257,7 @@ function archiveEnding() {
   ]};
   commitLibrary();
 }
-const artNames = ["world","road","road2","trace","trace2","lands","realms","horizons","case","case2","clue","clue2"];
+const artNames = ["world","road","road2","trace","trace2","lands","realms","horizons","case","case2","clue","clue2","ford","hound"];
 function painting([sheet,index],label) {
   const x=index%2, y=Math.floor(index/2);
   return '<span class="painting plate-'+sheet+'" style="--column:'+x+';--line:'+y+'" role="img" aria-label="'+label+'"></span>';

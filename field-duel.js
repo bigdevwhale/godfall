@@ -85,54 +85,55 @@ const fieldKit = (() => {
     ["Пожар", "Всполох поджигает ближайшую цель. Удары по огню задевают соседних врагов."],
     ["Возврат", "Лишний час возвращает шаг и удар всем вступившим в бой союзникам."],
   ];
+  // Saves keep talent indices. Every talent changes a decision on the board, not just a number.
   const talents = [
     [
       "Стена · соседям +2 щита каждый ход",
       "Суд · удары пробивают щит",
-      "Оплот · +6 ОЗ",
-      "Молот · +1 атака",
-      "Караул · сильнее перехват",
-      "Приговор · +3 к Натиску",
+      "Шипы · ударивший героя вплотную получает 2 урона",
+      "Молот · удар героя отталкивает цель на клетку",
+      "Караул · перехватчик получает 2 щита",
+      "Приговор · Натиск оглушает цель",
     ],
     [
-      "Семя · +1 дух в начале",
-      "Чаща · лесным бойцам +2 ОЗ",
-      "Лоза · удары сковывают",
-      "Ветви · +1 дальности",
+      "Семя · павший союзник оставляет рощу на два хода",
+      "Чаща · призыв Леса сковывает соседних врагов",
+      "Лоза · удары героя сковывают",
+      "Ветви · бойцов можно призывать в своей роще",
       "Весна · роща лечит ещё 2",
-      "Шипы · +2 к ответу",
+      "Крапива · ударивший бойца в роще получает 2 урона",
     ],
     [
-      "След · +1 шаг",
-      "Игла · пробивание",
-      "Обман · скрыт в начале",
-      "Месть · +2 к флангу",
-      "Отражение · +2 к удару маски",
-      "Плащ · +5 ОЗ",
+      "След · если герой не ходил, он может сделать шаг после удара",
+      "Игла · удары пробивают щит",
+      "Обман · герой скрывается в конце хода, если рядом нет врагов",
+      "Месть · раз в ход убийство возвращает герою удар",
+      "Отражение · Вторая маска скрывает соседних союзников",
+      "Плащ · первый удар по герою за раунд слабее вдвое",
     ],
     [
-      "Останки · поднятым +3 ОЗ",
-      "Кости · +4 ОЗ",
-      "Могила · +1 атака",
-      "Дань · +1 дух в начале",
-      "Хор · поднимает ещё одного",
-      "Коса · +1 дальности",
+      "Останки · поднятые бойцы сразу вступают в бой",
+      "Кости · гибель союзника лечит героя на 2",
+      "Могила · гибель союзника даёт герою +1 к атаке, до трёх раз",
+      "Дань · гибель врага даёт 1 духа",
+      "Хор · Жатва поднимает ещё одного",
+      "Коса · удар героя задевает соседей цели на 2",
     ],
     [
-      "Искры · огненным бойцам +1 атака",
-      "Пламя · иммунитет к плитам огня",
-      "Уголь · +1 дальности",
-      "Вспышка · цепь наносит ещё 1",
-      "Жар · +2 к Всполоху по цели",
-      "Зола · +5 ОЗ",
+      "Искры · гибель огненного бойца наносит соседним врагам 2 урона",
+      "Пламя · герою не вредят плиты огня",
+      "Уголь · удар героя поджигает клетку цели",
+      "Вспышка · цепной огонь отталкивает задетых врагов",
+      "Жар · Всполох поджигает клетки вокруг цели",
+      "Зола · на горящей плите герой лечится на 2",
     ],
     [
-      "Пружина · +1 шаг",
-      "Секунда · +3 ОЗ",
-      "Ритм · +1 атака",
-      "Такт · +1 дальности",
+      "Пружина · если герой не ходил, он может ударить дважды",
+      "Секунда · раз за бой герой переживает смертельный удар с 1 ОЗ",
+      "Ритм · третья карта за ход возвращает герою удар",
+      "Такт · цель не отвечает на удар героя",
       "Завод · +1 мана с хода 3",
-      "Маятник · +2 к ответу",
+      "Маятник · обмен карты даёт герою ещё один шаг",
     ],
   ];
   const tiles = {
@@ -426,21 +427,16 @@ const fieldDuel = (() => {
       fx: [],
       last: null,
     };
-    const hp = h.hp + (perk(b, 0, 2) ? 6 : perk(b, 2, 5) || perk(b, 4, 5) ? 5 : perk(b, 3, 1) ? 4 : perk(b, 5, 1) ? 3 : 0);
     const hero = spawn(b, 0, home[0], {
       lead: true,
       hero: true,
       name: heroes[h.hero]?.name ?? h.title,
-      hp,
+      hp: h.hp,
       ...leaders[role],
       pic: -1,
     });
-    if (perk(b, 0, 3) || perk(b, 3, 2) || perk(b, 5, 2)) hero.atk++;
-    if (perk(b, 1, 3) || perk(b, 3, 5) || perk(b, 4, 2) || perk(b, 5, 3)) hero.rng++;
-    if (perk(b, 2, 0) || perk(b, 5, 0)) hero.mv++;
     if (perk(b, 0, 1) || perk(b, 2, 1)) hero.pierce = true;
     if (perk(b, 2, 2)) hero.hidden = true;
-    if (perk(b, 1, 0) || perk(b, 3, 3)) b.sides[0].spirit = 1;
     spawn(b, 1, home[1], {
       lead: true,
       boss: true,
@@ -465,7 +461,7 @@ const fieldDuel = (() => {
       return spawn(b, side, p, { name, hp, pic, atk: 0, mv: 0, rng: 0, token: kind });
     };
     if (["defend", "endless"].includes(b.goal)) token(0, 9, "Маяк", 22, 5, "beacon");
-    if (b.goal === "escort") token(0, 19, "Повозка", 36, 3, "cart");
+    if (b.goal === "escort") token(0, 19, "Повозка", 44, 3, "cart");
     if (b.goal === "siege") for (const p of [6, 51]) token(1, p, "Башня", 10, 5, "tower");
     if (b.goal === "hunt") token(1, n === 27 ? 23 : 34, "Гонец", 10, 7, "runner");
     for (const side of b.sides) draw(side, hand);
@@ -487,8 +483,6 @@ const fieldDuel = (() => {
     const c = cards[id],
       look = profile(id),
       v = stats(id, b.sides[side].chain);
-    if (!side && c.suit === 1 && perk(b, 1, 1)) v.hp += 2;
-    if (!side && c.suit === 0 && perk(b, 4, 0)) v.atk++;
     const u = spawn(b, side, p, {
       card: id,
       name: c.name,
@@ -526,6 +520,7 @@ const fieldDuel = (() => {
   const power = (b, id, side = 0) => duels.power(view(b, side), id);
   const adjacent = (a, p) => dist(a.p, p) === 1;
   const near = (b, p, side) => alive(b).filter((u) => u.side === side && adjacent(u, p) && !u.token);
+  const inGrove = (b, p, side) => b.groves.some((g) => g.side === side && dist(g.p, p) <= 1);
   const visible = (u, p) => !(u.hidden || u.veil) || dist(u.p, p) <= 1;
   const range = (b, u) => u.rng + Number(u.rng > 1 && b.terrain[u.p] === "height");
   const castRange = (id) =>
@@ -537,7 +532,8 @@ const fieldDuel = (() => {
   function zone(b, side) {
     const hero = lead(b, side);
     if (!side && b.extra === 3) return [];
-    return cells.filter((p) => open(b, p) && ((side ? px(p) >= 7 : px(p) <= 1) || adjacent(hero, p)));
+    const grown = (p) => !side && perk(b, 1, 3) && inGrove(b, p, 0);
+    return cells.filter((p) => open(b, p) && ((side ? px(p) >= 7 : px(p) <= 1) || adjacent(hero, p) || grown(p)));
   }
   function targets(b, id, side = 0, first = null) {
     const c = cards[id],
@@ -606,10 +602,32 @@ const fieldDuel = (() => {
         mark(b, u.p, "Заря");
         return loss;
       }
+      if (u.hero && perk(b, 5, 1) && !u.saved) {
+        u.saved = true;
+        u.hp = 1;
+        mark(b, u.p, "Секунда");
+        return loss;
+      }
       b.log.push(u.name + " пал.");
       if (u.card != null && !u.copy) b.fallen.push({ p: u.p, card: u.card, side: u.side });
+      if (!u.lead && !u.token) mourn(b, u);
     }
     return loss;
+  }
+  // Talents that answer to a death.
+  function mourn(b, u) {
+    const hero = lead(b, 0);
+    if (u.foe) {
+      if (perk(b, 3, 3)) b.sides[0].spirit = Math.min(4, b.sides[0].spirit + 1);
+      return;
+    }
+    if (perk(b, 1, 0)) b.groves.push({ p: u.p, side: 0, left: 2 });
+    if (perk(b, 3, 1) && hero.hp) hero.hp = Math.min(hero.max, hero.hp + 2);
+    if (perk(b, 3, 2) && (hero.grief || 0) < 3) {
+      hero.grief = (hero.grief || 0) + 1;
+      hero.atk++;
+    }
+    if (perk(b, 4, 0) && cards[u.card]?.suit === 0) near(b, u.p, 1).forEach((v) => hurt(b, v, 2));
   }
   function cover(b, u) {
     if (!u.lead) return 0;
@@ -629,7 +647,16 @@ const fieldDuel = (() => {
     if (spell) n = Math.ceil((n * (5 - cover(b, v))) / 5);
     if (!v.foe && !v.lead && b.role === 0 && adjacent(lead(b, 0), v.p)) n--;
     if (from && dist(v.p, from.p) > 1 && b.terrain[v.p] === "mist") n -= 2;
+    if (v.hero && from && !spell && perk(b, 2, 5) && !v.dodged) {
+      v.dodged = true;
+      n = Math.ceil(n / 2);
+    }
+    const p = v.p;
     hurt(b, v, n, spell ? null : from, pierce);
+    if (!spell && from?.foe && from.hp && !v.foe) {
+      const thorns = v.hero && perk(b, 0, 2) && dist(from.p, p) === 1;
+      if (thorns || (!v.token && perk(b, 1, 5) && inGrove(b, p, 0))) hurt(b, from, 2);
+    }
   }
   function magic(b, side, target, n, opts = {}) {
     damage(b, target, n, lead(b, side), { ...opts, spell: true });
@@ -666,8 +693,9 @@ const fieldDuel = (() => {
     if (k < 0) return;
     const v = b.fallen.splice(k, 1)[0],
       u = creature(b, side, v.card, v.p);
-    u.hp = 2 + (b.terrain[u.p] === "grave" ? 3 : 0) + (!side && perk(b, 3, 0) ? 3 : 0);
+    u.hp = 2 + (b.terrain[u.p] === "grave" ? 3 : 0);
     u.max = Math.max(u.hp, u.max);
+    if (!side && perk(b, 3, 0)) u.fresh = u.moved = u.used = false;
     mark(b, u.p, "Возврат");
   }
   function push(b, u, origin, dir, steps = 2) {
@@ -829,6 +857,7 @@ const fieldDuel = (() => {
       const u = creature(b, side, id, p);
       if (e.hit) target = nearest(b, side, p, 3);
       b.last = { kind: "summon", id: u.id, target: target?.p ?? null };
+      if (!side && c.suit === 1 && perk(b, 1, 1)) near(b, p, 1).forEach((v) => (v.root = true));
     } else {
       if (c.kind === "relic") me.relic = true;
       if (c.kind === "trap") me.traps = Math.min(2, me.traps + 1);
@@ -841,6 +870,7 @@ const fieldDuel = (() => {
     }
     me.chain.push(id);
     me.last = c.suit;
+    if (!side && me.chain.length === 3 && perk(b, 5, 2)) lead(b, 0).used = false;
     me.discard.push(id);
     apply(b, side, e, target);
     b.log.push((side ? "Враг · " : "") + c.name);
@@ -854,6 +884,7 @@ const fieldDuel = (() => {
     delete b.undo;
     me.discard.push(...me.hand.splice(index, 1));
     me.swapped = true;
+    if (perk(b, 5, 5)) lead(b, 0).step = true;
     draw(me, 1);
     return true;
   }
@@ -873,7 +904,7 @@ const fieldDuel = (() => {
     switch (b.role) {
       case 0:
         near(b, h.p, 0).forEach((u) => (u.shield += 3));
-        if (perk(b, 0, 5)) e.hit += 3;
+        if (target && perk(b, 0, 5)) target.stun = true;
         break;
       case 1:
         b.groves.push({ p: h.p, side: 0, left: 3 });
@@ -881,7 +912,7 @@ const fieldDuel = (() => {
         break;
       case 2:
         h.jump = true;
-        if (perk(b, 2, 4)) e.hit = (e.hit || 0) + 2;
+        if (perk(b, 2, 4)) near(b, h.p, 0).forEach((u) => (u.veil = true));
         break;
       case 3:
         bringBack(b, 0);
@@ -890,7 +921,7 @@ const fieldDuel = (() => {
       case 4:
         if (target) {
           fire(b, target.p);
-          if (perk(b, 4, 4)) e.hit = 2;
+          if (perk(b, 4, 4)) for (const p of cells) if (adjacent(target, p) && at(b, p)?.side !== 0) fire(b, p);
         }
         break;
       case 5:
@@ -943,7 +974,7 @@ const fieldDuel = (() => {
     }
     return path;
   }
-  const canMove = (u) => u.hp > 0 && !u.token && !u.fresh && (u.jump || (!u.moved && !u.used)) && !u.rooted;
+  const canMove = (u) => u.hp > 0 && !u.token && !u.fresh && (u.jump || u.step || (!u.moved && !u.used)) && !u.rooted;
   const canAttack = (u) => u.hp > 0 && !u.token && !u.used && !u.fresh && !u.stunned;
   const inRange = (b, u) => enemiesOf(b, u.side).filter((v) => visible(v, u.p) && dist(u.p, v.p) <= range(b, u));
   function undo(b) {
@@ -975,7 +1006,7 @@ const fieldDuel = (() => {
       if (u.jump || b.terrain[p] === "portal") relocate(b, u, q);
       else u.p = q;
     }
-    u.jump = false;
+    u.jump = u.step = false;
     u.moved = true;
     settle(b);
     return true;
@@ -989,8 +1020,11 @@ const fieldDuel = (() => {
     delete b.undo;
     b.fx = [];
     b.last = { kind: "attack", id, target: p };
+    const still = u.hero && !u.moved;
     u.hidden = u.veil = false;
     u.used = u.moved = true;
+    if (still && perk(b, 2, 0)) u.step = true;
+    if (still && perk(b, 5, 0)) u.used = false;
     if (!v) {
       b.terrain[p] = "floor";
       mark(b, p, "Пролом");
@@ -998,18 +1032,28 @@ const fieldDuel = (() => {
     }
     const flank = at2(px(p) + Math.sign(px(p) - px(u.p)), py(p) + Math.sign(py(p) - py(u.p)));
     const ally = at(b, flank);
-    const bonus = ally?.side === u.side && !ally.token ? (!u.foe && b.role === 2 ? 2 + 2 * Number(perk(b, 2, 3)) : 1) : 0;
+    const bonus = ally?.side === u.side && !ally.token ? (!u.foe && b.role === 2 ? 2 : 1) : 0;
     if (bonus) mark(b, p, "Фланг +" + bonus);
     const defender = protect(b, v);
     damage(b, v, u.atk + bonus, u, { pierce: u.pierce });
     if (u.hero && perk(b, 1, 2)) defender.root = true;
     if (u.hero && b.role === 4 && b.terrain[p] === "fire")
-      for (const w of near(b, p, 1)) magic(b, 0, w, 2 + Number(perk(b, 4, 3)), { area: true });
-    if (defender.hp && u.hp && !defender.stunned && dist(u.p, defender.p) <= range(b, defender)) {
+      for (const w of near(b, p, 1)) {
+        magic(b, 0, w, 2, { area: true });
+        if (perk(b, 4, 3)) push(b, w, p, 1, 1);
+      }
+    if (u.hero && perk(b, 3, 5)) for (const w of near(b, p, 1)) if (w !== defender) damage(b, w, 2, null, { area: true });
+    if (u.hero && perk(b, 4, 2)) fire(b, p);
+    const silent = u.hero && perk(b, 5, 3);
+    if (!silent && defender.hp && u.hp && !defender.stunned && dist(u.p, defender.p) <= range(b, defender)) {
       defender.hidden = false;
-      const bonus = defender.hero && (perk(b, 1, 5) || perk(b, 5, 5)) ? 2 : 0;
-      damage(b, u, defender.atk + bonus, defender, { pierce: defender.pierce });
+      damage(b, u, defender.atk, defender, { pierce: defender.pierce });
     }
+    if (u.hero && u.hp && !defender.hp && perk(b, 2, 3) && !u.avenged) {
+      u.avenged = true;
+      u.used = false;
+    }
+    if (u.hero && defender.hp && perk(b, 0, 3)) push(b, defender, u.p, 1, 1);
     settle(b);
     return true;
   }
@@ -1108,7 +1152,7 @@ const fieldDuel = (() => {
     const cart = alive(b).find((u) => u.token === "cart");
     if (cart) cart.shield = 0;
     if (cart && near(b, cart.p, 0).length) {
-      cart.shield = 3;
+      cart.shield = 5;
       const q = [0, -1, 1].map((d) => at2(px(cart.p) + 1, py(cart.p) + d)).find((p) => open(b, p));
       if (q != null) cart.p = q;
     }
@@ -1119,6 +1163,8 @@ const fieldDuel = (() => {
     if (b.goal === "capture")
       b.held = cells.filter((p) => b.terrain[p] === "altar" && at(b, p)?.side === 0).length >= 2 ? b.held + 1 : 0;
     if (b.goal === "defend" && b.turn >= 7) b.result = "win";
+    for (const [turn, positions, card, boost = 0] of info(b).waves || [])
+      if (turn === b.turn && !b.result) reinforcements(b, positions.slice(0, 2 + b.difficulty), card, boost);
     if (b.goal === "endless" && b.turn % 3 === 0) {
       const wave = Math.floor(b.turn / 3);
       reinforcements(b, [6, 51, 34], wave % 3, wave);
@@ -1173,7 +1219,11 @@ const fieldDuel = (() => {
         u.hp = 0;
         continue;
       }
-      if (b.terrain[u.p] === "fire" && !(u.hero && perk(b, 4, 1))) hurt(b, u, 1);
+      if (b.terrain[u.p] === "fire") {
+        if (u.hero && perk(b, 4, 5)) u.hp = Math.min(u.max, u.hp + 2);
+        else if (!(u.hero && perk(b, 4, 1))) hurt(b, u, 1);
+      }
+      if (u.hero && perk(b, 2, 2) && !enemiesOf(b, 0).some((v) => adjacent(v, u.p))) u.hidden = true;
       if (u.hp && u.card === 148) near(b, u.p, side).forEach((w) => (w.hp = Math.min(w.max, w.hp + 2)));
     }
     for (const g of b.groves)
@@ -1199,7 +1249,7 @@ const fieldDuel = (() => {
     lead(b, side).shield = 0;
     for (const u of alive(b))
       if (u.side === side) {
-        u.moved = u.used = u.fresh = u.reacted = u.veil = false;
+        u.moved = u.used = u.fresh = u.reacted = u.veil = u.step = u.avenged = u.dodged = false;
         u.stunned = !!u.stun;
         u.rooted = !!u.root;
         u.stun = u.root = false;
@@ -1282,7 +1332,7 @@ const fieldDuel = (() => {
     const strike = () => {
       const list = inRange(b, u);
       if (!list.length || !canAttack(u)) return null;
-      const v = b.difficulty ? list.sort((a, c) => value(b, u, c, u.atk) - value(b, u, a, u.atk))[0] : list[0];
+      const v = b.difficulty ? list.sort((a, c) => value(b, u, c, u.atk) - value(b, u, a, u.atk))[0] : (list.find((v) => !v.token) ?? list[0]);
       if (!attack(b, u.id, v.p)) return null;
       if (u.double && !u.second && u.hp) {
         u.second = true;
@@ -1305,8 +1355,10 @@ const fieldDuel = (() => {
     const foes = enemiesOf(b, 1),
       points = reach(b, u);
     const objectives = b.goal === "capture" ? cells.filter((p) => b.terrain[p] === "altar" && !at(b, p)?.foe) : [];
+    // In the handmade defences the raiders march on the beacon instead of chasing the hero.
+    const lure = info(b).waves ? 5 : 2;
     function score(p) {
-      const distance = Math.min(...foes.map((v) => dist(v.p, p) - (v.token ? 2 : v.lead ? 0.4 : 0)));
+      const distance = Math.min(...foes.map((v) => dist(v.p, p) - (v.token ? lure : v.lead ? 0.4 : 0)));
       if (!b.difficulty) return distance;
       const danger = foes.reduce((n, v) => n + (dist(v.p, p) <= range(b, v) ? v.atk : 0), 0);
       let weight = Math.max(0, distance - u.rng) * 5 + danger * (retreat ? 5 : b.difficulty === 2 ? 1.1 : 0.55);
