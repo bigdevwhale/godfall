@@ -31,7 +31,7 @@ function settings() {
     btn("pref-"+i,"<span>"+k+"</span><b>"+v+" ›</b>","option",k+" · "+v+" · изменить")+
     (i===0?'<small>Золотая стрелка на враге показывает остаток ОЗ после удара. Включите подтверждение для подробного прогноза.</small>':"")).join("")+"</div>"+
     (window.Chronicle?"":btn("full","На весь экран","secondary"))+
-    '<div class="guide">'+(screen==="home"?btn("lesson","Обучение")+btn("transfer","Сохранения"):"")+btn("prologue-0","Пролог")+btn("licence","Об игре · 0.12.0")+'</div>',true);
+    '<div class="guide">'+(screen==="home"?btn("lesson","Обучение")+btn("transfer","Сохранения"):"")+btn("prologue-0","Пролог")+btn("licence","Об игре · "+edition)+'</div>',true);
   dialog.querySelector(".folio").scrollTop=before;
 }
 function switchOption(i) {

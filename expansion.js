@@ -73,6 +73,7 @@ function libraryMenu(){
     "hall-link","",false,name+" · "+caption));
   showModal("Чертог памяти",'<div class="hall">'+tiles.join("")+'</div>',true);
 }
+const edition="0.12.1";
 function hallPage(title,body){
   showModal(title,body,true,screen==="home"?btn("hall","Чертог памяти","secondary"):btn("close","К итогам","secondary"));
 }
@@ -188,7 +189,7 @@ function validMemory(){
 }
 function mapSymbol(k){return k==="bond"?"footprints":k==="vault"?"skull":k}
 async function licences(){
-  showModal("Godfall · 0.6.0","<p>Мёртвые боги · тактическое приключение. Походы и настройки хранятся на устройстве. Для переноса используйте «Сохранения» в Чертоге памяти.</p><details><summary>Шрифт Alegreya · SIL OFL 1.1</summary><pre id='ofl'>Copyright 2011 The Alegreya Project Authors · SIL Open Font License 1.1 · assets"+"/Alegreya.txt</pre></details>",true);
+  showModal("Godfall · "+edition,"<p>Мёртвые боги · тактическое приключение. Походы и настройки хранятся на устройстве. Для переноса используйте «Сохранения» в Чертоге памяти.</p><details><summary>Шрифт Alegreya · SIL OFL 1.1</summary><pre id='ofl'>Copyright 2011 The Alegreya Project Authors · SIL Open Font License 1.1 · assets"+"/Alegreya.txt</pre></details>",true);
   const el=$("#ofl");
   if($("#font-licenses"))el.textContent=$("#font-licenses").textContent;
   else if(location.protocol!=="file:")try{

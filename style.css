@@ -6077,3 +6077,119 @@ button.dossier-chip:hover,button.dossier-chip:focus-visible {border-color:#f0c97
   #root .home:not(.modes) .champ .details .stats {font-size:9.5px;gap:.3em;justify-content:center;letter-spacing:-.02em}
 }
 @media (min-width:720px) {#root .fd-more>.nb-button:only-child {justify-self:start;margin-inline:0}}
+
+/* Hall of memory, dossiers and story pages: carved stone, gilt frames and medallions instead of plain rectangles. */
+#dialog header {border-bottom:0;background:
+  radial-gradient(circle at 50% 50%,#ffe3a0 0 1.5px,#8a5a2a 2.5px 3.5px,transparent 4px) 50% 100%/11px 9px no-repeat,
+  linear-gradient(90deg,#d9a75c,#d9a75c80 40%,transparent calc(50% - 9px),transparent calc(50% + 9px),#d9a75c80 60%,#d9a75c10) 0 calc(100% - 4px)/100% 1px no-repeat}
+#dialog:has(.field-inspect) header {background:none}
+
+/* Tiles and framed pictures. */
+#dialog .hall {gap:10px}
+#dialog .hall-link {border:0;border-radius:0;box-shadow:0 5px 14px #000a;background:#121112}
+#dialog .hall-link:after,#dialog :is(.manual-pic,.daily-art,.rule-picture,.bio-banner,.codex-picture>.art.miniature):after,
+#root :is(.frontispiece .illustration,.victory-art):after,#dialog .book-page .illustration:after {
+  content:"";position:absolute;inset:0;z-index:2;pointer-events:none;box-shadow:none;border:1px solid transparent;
+  border-image:url(assets/ui-rim.png) 100/20px stretch}
+#dialog .hall-link:is(:hover,:focus-visible) {background:#121112;box-shadow:0 0 18px #ffc46a60}
+#dialog .hall-link:is(:hover,:focus-visible):after {filter:brightness(1.4)}
+#dialog :is(.manual-pic,.daily-art,.rule-picture,.bio-banner,.medal-art),#root :is(.frontispiece .illustration,.victory-art),#dialog .book-page .illustration {
+  position:relative;border:0;border-radius:0;padding:0;box-shadow:0 8px 22px #000a}
+#dialog :is(.codex-link,.chapter-link,.rule-choice,.item)>:is(.painting,.art) {border:1px solid transparent;border-radius:0;box-shadow:none;border-image:url(assets/ui-rim.png) 100/9px stretch}
+#dialog .codex-picture>:is(.painting,.art) {border:1px solid transparent;border-image:url(assets/ui-rim.png) 100/19px stretch}
+#dialog .hero-insignia {border:2px solid var(--class-color);border-radius:50%;overflow:hidden}
+
+/* Tabs carry a gold thread and a stud, single commands are carved plaques. */
+#dialog .guide:has(.active) {gap:2px 4px;justify-content:center}
+#dialog .guide:has(.active)>button {border:0;background:none;box-shadow:none;color:#cfc2ac;padding:.3em .7em .55em}
+#dialog .guide:has(.active)>button:is(:hover,:focus-visible) {color:#ffe9b8}
+#dialog .guide:has(.active)>button.active {color:#fff0c6;background:
+  radial-gradient(circle,#ffe3a0 0 2px,#8a5a2a 3px 4px,transparent 4.5px) 50% 100%/11px 10px no-repeat,
+  linear-gradient(90deg,transparent,#e5b76b 25% 75%,transparent) 50% calc(100% - 5px)/90% 1px no-repeat}
+#dialog .guide:not(:has(.active)) {gap:4px 0}
+#dialog .guide:not(:has(.active))>button,#root .text-action:not(.location *),#root .world .route-link {
+  --tip:24px;border:1px solid transparent;border-radius:0;background:none;box-shadow:none;color:#f3dfba;padding:.4em 1.7em;
+  border-image:url(assets/ui-stone.png) 0 113 fill/0 var(--tip) stretch;text-shadow:0 1px 2px #000,0 0 4px #000}
+#dialog .guide:not(:has(.active))>button:is(:hover,:focus-visible),#root .text-action:not(.location *):is(:hover,:focus-visible),#root .world .route-link:is(:hover,:focus-visible) {border-image-source:url(assets/ui-stone-lit.png)}
+#root .world .route-link {padding-inline:2em;width:fit-content;max-width:100%;margin-top:9px}
+
+/* Panels. */
+#dialog :is(.option b,.medal,.rule-choice,.spell-recipe,.enemy-hand>.enemy-card,.dossier-chip,.field-note,.manual .example,.bio-tip),#root .travel-companion,
+#root .progress-link,#root .verse .answers button:has(.outcome) {
+  border:1px solid transparent;border-radius:0;background:none;box-shadow:none;border-image:url(assets/ui-slab.png) 100 fill/var(--rim,14px) stretch}
+#dialog .option b {--rim:9px;padding:.4em .85em}
+#dialog .dossier-chip {--rim:8px;padding:.4em .8em}
+#dialog .option:is(:hover,:focus-visible) b,#dialog .rule-choice[aria-pressed=true],#dialog .medal.earned,
+#dialog :is(.rule-choice:enabled,.enemy-card,button.dossier-chip):is(:hover,:focus-visible),
+#root :is(.progress-link,.verse .answers button:has(.outcome)):is(:hover,:focus-visible) {border-image-source:url(assets/ui-slab-lit.png)}
+#dialog .rule-choice {--rim:18px;padding:9px;min-height:6.4em}
+#dialog .rule-choice:disabled {filter:saturate(.45) brightness(.82)}
+#dialog .medal {--rim:20px;padding:8px;overflow:visible}
+#dialog .medal small {border:0;top:13px;left:13px;border-radius:99px;padding:3px 9px;background:#0c0b0de0;box-shadow:0 0 0 1px #c99a5699}
+#dialog .field-note {--rim:14px;padding:.85em 1.05em}
+#dialog .enemy-hand>.enemy-card {padding:.55em .8em}
+#dialog .enemy-hand>.enemy-card>.art {border-radius:0}
+#root .progress-link {--rim:15px;padding:.7em 1.05em}
+#dialog :is(.manual .example,.bio-tip) {--rim:12px;padding:.8em 1em}
+#root .travel-companion {--rim:12px;padding:.7em .85em}
+#root .verse .answers button:has(.outcome) {--rim:15px;padding:.7em 1.1em}
+#dialog .tally>span,#root .tally>span {background:linear-gradient(90deg,transparent,#d9a75c80,transparent) 50% 100%/100% 1px no-repeat;padding:4px 6px 7px}
+
+/* Dossiers keep their colour under a gilt frame. */
+#dialog :is(.dossier-card,.dossier-hero,.duel-profile,.skill-page) {
+  border:1px solid transparent;border-radius:0;box-shadow:0 6px 16px #0008;background-clip:padding-box;
+  border-image:url(assets/ui-rim.png) 100/18px stretch;padding:.95em 1.1em}
+#dialog .dossier-hero .bust,#dialog .duel-profile>:is(.art,.painting) {border:1px solid transparent;border-radius:0;box-shadow:0 5px 14px #000a}
+#dialog .dossier-hero .bust {position:relative}
+#dialog .dossier-hero .bust:after {content:"";position:absolute;inset:0;border:1px solid transparent;border-image:url(assets/ui-rim.png) 100/12px stretch}
+#dialog .duel-profile>:is(.art,.painting) {border-image:url(assets/ui-rim.png) 100/12px stretch}
+#dialog .unit-book .read-stats>span {border:0;border-radius:0;box-shadow:none;padding:.3em .3em .42em;
+  background:linear-gradient(90deg,#d9a75c99,#d9a75c33 70%,transparent) 0 100%/100% 1px no-repeat}
+
+/* Medallions. */
+#dialog .bio-trait>div:first-child,#dialog .facestrip .token,#root .combat .combathead :is(.turn-speed,.field-zoom) {
+  border:2px solid transparent;border-radius:50%;box-shadow:0 2px 6px #0009;
+  background:radial-gradient(circle at 42% 28%,#4a4143,#1c1a20 62%,#0d0c10) padding-box,
+    conic-gradient(#fff0b7,#a5763b 13%,#5a391b 27%,#ffd68e 40%,#74522e 55%,#fbc56f 70%,#6b431f 84%,#ffebb0) border-box}
+#root .combat .combathead :is(.turn-speed,.field-zoom) {width:36px;height:36px;min-width:36px;min-height:36px;padding:0}
+#root .combat .combathead:has(+ .zoomed) .field-zoom {background:radial-gradient(circle at 42% 28%,#c06a2c,#5e2a12 62%,#2c1108) padding-box,
+    conic-gradient(#fff6cf,#d79c4c 13%,#8a5a2a 27%,#ffe3a8 40%,#a5763b 55%,#ffd98c 70%,#8a5a2a 84%,#fff2c4) border-box}
+#dialog .facestrip .token:is(.current,:hover) {box-shadow:0 0 0 2px #ffdc91,0 0 12px #f7a94299}
+@media (max-width:950px),(orientation:landscape) and (max-height:660px),(orientation:portrait) {
+  #root .combat:not(.fd-combat) :is(.left,.right) {border:1px solid transparent;border-radius:0;background:none;box-shadow:none;border-image:url(assets/ui-slab.png) 100 fill/10px stretch}
+}
+#root .combat .hint {border:1px solid transparent;border-radius:0;background:none;box-shadow:none;border-image:url(assets/ui-slab.png) 100 fill/9px stretch}
+
+/* Album stamps, the journey map and shop buttons of «Книга имён». */
+#dialog .stamp {border:1px solid transparent;border-radius:0;position:relative}
+#dialog .stamp:after {content:"";position:absolute;inset:0;pointer-events:none;border:1px solid transparent;border-image:url(assets/ui-rim.png) 100/9px stretch}
+#dialog .journey-map {border:0}
+#dialog .journey-map>.painting:after {content:"";position:absolute;inset:0;border:1px solid transparent;border-image:url(assets/ui-rim.png) 100/22px stretch}
+#dialog .recipe-cards>div {border-radius:0}
+@media (orientation:portrait) and (max-width:720px) {
+  #dialog .hall-link {padding:4px 8px 11px}
+  #dialog .hall {gap:8px}
+}
+#dialog header {padding-bottom:10px!important}
+#dialog:has(.field-inspect) header {padding-bottom:6px!important}
+#dialog .codex-picture>.art.miniature {position:relative;border:0}
+#dialog .nb-item>.nb-button {width:100%;min-height:42px;font-size:1em;padding:.4em .5em;margin-top:6px}
+#dialog .big-card .enlarge {position:relative}
+#dialog .big-card .enlarge:after {content:"";position:absolute;inset:0;pointer-events:none;border:1px solid transparent;border-image:url(assets/ui-rim.png) 100/20px stretch}
+@media (orientation:landscape) and (max-height:550px) {#root .world .route-link {margin-top:4px}}
+#dialog :is(.bio-tabs,.manual-tabs).guide>button {padding-inline:1px}
+@media (max-width:360px),(orientation:landscape) and (max-height:520px) {
+  #root .progress-link {--rim:11px;padding:.45em .75em}
+  #root .result .tally>span {padding:2px 4px 4px}
+}
+@media (max-width:340px) {
+  #root .result .progress-link {margin-top:.2em}
+  #root .text-action:not(.location *) {padding-block:.15em}
+}
+@media (orientation:landscape) and (max-height:520px) {
+  #dialog .hall {gap:6px 8px}
+  #dialog header {padding-bottom:8px!important}
+}
+@media (orientation:landscape) and (max-height:380px) {
+  #dialog .hall {gap:3px 7px}
+}

@@ -8,6 +8,19 @@ then close it like any HTML comment. The release notes carry it, and the chat bo
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-22
+
+- **Carved hall of memory.** The hall, achievements, encyclopedia, settings, oaths, dossiers, expedition guide and story pages wear stone slabs, gilded frames and medallions instead of flat rectangles. Window titles are underlined with a gold thread, and tabs are marked with a thread and a stud.
+- **Expedition battles.** The hint, squad bars, speed button and field zoom match the look of «Хроника рубежа».
+- **Fixed the shop in «Книга имён».** The "Купить" button no longer breaks into a column of letters.
+- **Fixed the version** shown in the «Об игре» window.
+
+<!-- tg
+Чертог памяти, энциклопедия, досье и настройки одеты в резной камень и золотые рамы.
+Подсказки и полосы отряда в бою похода выглядят так же, как в «Хронике рубежа».
+Исправлена кнопка «Купить» в лавке «Книги имён»: надпись больше не идёт столбиком.
+-->
+
 ## [0.12.0] - 2026-12-22
 
 - **Chronicle talents reworked.** Flat bonuses to health, attack, range and steps are gone. Talents now change how a hero plays: step after a strike, push the target, strike twice from one spot, summon inside a grove. Chosen talents keep their slots, so review them before the next battle.
