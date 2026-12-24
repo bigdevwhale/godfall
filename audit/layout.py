@@ -13,7 +13,7 @@ with sync_playwright() as pw:
  problems={}
  for w,h,o in [(392,823,'p'),(823,392,'l'),(360,740,'s'),(740,360,'w'),(320,640,'t'),(640,320,'x'),(600,960,'a'),(768,1024,'i'),(840,1200,'b'),(1200,840,'c'),(960,600,'d')]:
     p=b.new_page(viewport=dict(width=w,height=h),is_mobile=True,has_touch=True,reduced_motion="reduce")
-    p.add_init_script("localStorage.setItem('godfall-prologue','seen')")
+    p.add_init_script("for(const k of [``,`-expedition`,`-book`,`-field`])localStorage.setItem(`godfall-prologue`+k,`seen`)")
     p.on("pageerror",lambda e: errors.append(str(e)))
     p.goto((base.parent/'index.html').as_uri())
     p.wait_for_selector("#launch",state="detached")

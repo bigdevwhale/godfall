@@ -11,7 +11,7 @@ with sync_playwright() as pw:
     for w,h in [(392,823),(320,640),(640,320),(823,392),(1366,768)]:
         touch=w<1000
         p=browser.new_page(viewport=dict(width=w,height=h),is_mobile=touch,has_touch=touch,reduced_motion="reduce")
-        p.add_init_script("localStorage.setItem('godfall-prologue','seen')")
+        p.add_init_script("for(const k of [``,`-expedition`,`-book`,`-field`])localStorage.setItem(`godfall-prologue`+k,`seen`)")
         p.on("pageerror",lambda e: errors.append(str(e)))
         p.set_default_timeout(4500)
         ev=p.evaluate

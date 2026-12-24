@@ -73,7 +73,7 @@ function libraryMenu(){
     "hall-link","",false,name+" · "+caption));
   showModal("Чертог памяти",'<div class="hall">'+tiles.join("")+'</div>',true);
 }
-const edition="0.12.1";
+const edition="0.13.0";
 function hallPage(title,body){
   showModal(title,body,true,screen==="home"?btn("hall","Чертог памяти","secondary"):btn("close","К итогам","secondary"));
 }

@@ -4477,7 +4477,10 @@ dialog.prologue::backdrop {background:#0c0d10}
 .prologue-art.slide-0 {background-image:url(assets/vale-intro-0.png)}
 .prologue-art.slide-1 {background-image:url(assets/vale-intro-1.png)}
 .prologue-art.slide-2 {background-image:url(assets/vale-intro-2.png)}
-.prologue-art.slide-3 {background-image:url(assets/vale-intro-3.png)}
+.prologue-art.slide-3 {background-image:url(assets/vale-intro-names.png);background-position:75% center}
+.prologue-art.slide-seals {background-image:url(assets/vale-intro-3.png)}
+.prologue-art.slide-brother {background-image:url(assets/vale-intro-brother.png)}
+.prologue-art.slide-nameless {background-image:url(assets/vale-intro-nameless.png)}
 .prologue-text {
   width:min(36em,100%);margin:-2.2em auto 0;padding:0 1.4em max(1.6em,env(safe-area-inset-bottom));
   position:relative;text-align:center;
@@ -5916,6 +5919,20 @@ button.dossier-chip:hover,button.dossier-chip:focus-visible {border-color:#f0c97
 #root .fd-card>.inlay,#dialog .fd-card>.inlay {display:none}
 #root .fd-card>.price {left:0;top:0;background:none}
 #root .fd-pick>i {right:12px;top:12px}
+/* Cards of one grid share a size. Spare room goes above the suit condition. */
+.fd-grid>.fd-pick {display:grid;height:100%}
+.fd-grid .fd-card {height:100%;grid-template-rows:auto auto auto 1fr auto}
+.fd-offer {grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:.8em;width:100%;max-width:820px;margin:auto}
+#root .fd-offer .fd-card {font-size:1em}
+.fd-offer .fd-card>.art {height:clamp(6em,20dvh,11em)}
+.fd-reward {text-align:center}
+.fd-reward .fd-prize {text-align:left;margin-block:.6em 1em}
+.fd-reward .fd-actions {justify-content:center}
+@media (max-width:600px) {
+  .fd-offer {grid-template-columns:1fr;gap:.5em}
+  #root .fd-offer .fd-card {grid-template-columns:38% 1fr;grid-template-rows:auto auto 1fr auto;column-gap:.8em}
+  .fd-offer .fd-card>.art {grid-row:1/-1;height:100%;min-height:7em}
+}
 #root .fd-chip {--cut:9px;padding:6px 9px 6px 7px;border-left-width:1px}
 #root .fd-chip>b {color:var(--suit)}
 

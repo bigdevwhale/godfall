@@ -7,7 +7,7 @@ bot = test[test.index("function tactic("):test.index('let stats')]
 with sync_playwright() as pw:
     browser=pw.chromium.launch()
     page=browser.new_page(viewport={"width":1366,"height":768})
-    page.add_init_script("localStorage.setItem('godfall-prologue','seen')")
+    page.add_init_script("for(const k of [``,`-expedition`,`-book`,`-field`])localStorage.setItem(`godfall-prologue`+k,`seen`)")
     errors=[]
     page.on('pageerror',lambda e: (errors.append(str(e)),print(ascii(e.stack))))
     page.goto((Path(sys.argv[1]).resolve() if len(sys.argv)>1 else base/'index.html').as_uri())

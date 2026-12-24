@@ -10,7 +10,7 @@ with sync_playwright() as pw:
     page.set_default_timeout(10000)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.add_init_script("""localStorage.setItem("godfall-prologue","seen");
+    page.add_init_script("""for(const k of [``,`-expedition`,`-book`,`-field`])localStorage.setItem(`godfall-prologue`+k,`seen`);
       localStorage.setItem("godfall-prefs",'{"welcomed":true}');""")
     page.goto((root / (sys.argv[1] if len(sys.argv)>1 else 'index.html')).as_uri(),timeout=90000)
     ev = page.evaluate
@@ -61,6 +61,23 @@ with sync_playwright() as pw:
     tap('menu')
     tap('abandon')
     tap('confirm')
+    # A victory shows the story, the unlocked card and the choice of a reward one after another.
+    for n in (0,1):
+        ev("""n=>{const s=library.field;s.battle=null;s.cleared=n;
+          if(!fieldDuel.start(s,n))throw Error('start');s.battle.result='win';fieldMode.open()}""",n)
+        assert not page.locator('.fd-card').count()
+        if n==1:
+            assert button('next').is_disabled()
+            tap('choice-1')
+        tap('next')
+        assert page.locator('.fd-prize .fd-card').count()==1
+        tap('next')
+        assert button('claim').is_disabled()
+        assert ev("new Set([...document.querySelectorAll('.fd-offer .fd-card')].map(e=>e.offsetWidth+'x'+e.offsetHeight)).size")==1
+        page.locator('.fd-offer .fd-pick').nth(1).tap()
+        tap('claim')
+        assert ev('library.field.cleared')==n+1
+    assert ev('library.field.choices[1]')==1
     ev("library.field.cleared=32; fieldDuel.upgrade(library.field); fieldMode.render()")
     tap('talents')
     tap('train-0')

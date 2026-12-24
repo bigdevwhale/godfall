@@ -11,7 +11,7 @@ with sync_playwright() as pw:
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.add_init_script("""
-        localStorage.setItem("godfall-prologue","seen");
+        for(const k of [``,`-expedition`,`-book`,`-field`])localStorage.setItem(`godfall-prologue`+k,`seen`);
         localStorage.setItem("godfall-prefs",'{"welcomed":true}');
         let seed=5;
         Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);

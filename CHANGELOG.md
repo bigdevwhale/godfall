@@ -6,7 +6,17 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
-## [Unreleased]
+## [0.13.0] - 2026-12-24
+
+- **One world, three stories.** The opening now explains how the modes are related, and each mode begins with its own page on the first visit. Three new paintings illustrate them. Replay them from «Настройки» → «Вступления».
+- **Rewards in «Хроника рубежа» one screen at a time.** The story comes first, then the card added to the collection, now fully drawn, then the choice of a reward.
+- **Fixed uneven cards** in the rewards and deck of «Хроника рубежа». Cards in a row share one size.
+
+<!-- tg
+Общий пролог объясняет, как связаны три режима. У каждого режима появилось своё вступление.
+В «Хронике рубежа» новая карта коллекции и выбор награды показаны на отдельных экранах.
+Карты в наградах и колоде «Хроники рубежа» теперь одного размера.
+-->
 
 ## [0.12.1] - 2026-12-22
 

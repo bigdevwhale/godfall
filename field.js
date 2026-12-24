@@ -11,6 +11,7 @@ const fieldMode = (() => {
     busy = false,
     pick = null,
     choice = null,
+    step = 0,
     inspect = null,
     deckSuit = 0,
     deckKind = 0,
@@ -38,6 +39,7 @@ const fieldMode = (() => {
     chapter = s.battle?.n ?? Math.min(s.cleared, story.chapters.length - 1);
     view = s.battle ? "battle" : s.picked || s.cleared ? "chapters" : "roster";
     pick = choice = null;
+    step = 0;
     reset();
     busy = false;
     screen = "field";
@@ -887,6 +889,7 @@ const fieldMode = (() => {
       "</span></small></div></div>"
     );
   }
+  // A victory is told first. The card it unlocks and the choice of a reward follow on their own screens.
   function result(s, b) {
     const c = F.info(b),
       won = F.won(b),
@@ -905,6 +908,33 @@ const fieldMode = (() => {
             ? "Испытание пройдено."
             : ending
           : "Задача не выполнена. " + objective(b);
+    const prize = gift ?? (s.owned.includes(unlock) ? null : unlock);
+    const steps = ["story", prize != null && "prize", offer.length && "offer"].filter(Boolean),
+      now = steps[step] ?? "story";
+    const onward = (off) =>
+      '<div class="fd-actions fd-go">' +
+      (now === steps.at(-1)
+        ? gold("claim", last ? "Завершить хронику" : now === "offer" ? "Взять карту" : "Дальше " + ic("next"), off)
+        : gold("next", "Дальше " + ic("next"), off)) +
+      "</div>";
+    if (now === "prize")
+      return (
+        '<div class="fd-result fd-reward"><h2>' +
+        (gift ? "Легенда в коллекции" : "Новая карта в коллекции") +
+        '</h2><div class="fd-prize">' +
+        cardFace(prize) +
+        "</div>" +
+        onward(false) +
+        "</div>"
+      );
+    if (now === "offer")
+      return (
+        '<div class="fd-result fd-reward"><h2>Выберите награду</h2><div class="fd-grid fd-offer">' +
+        offer.map((id) => act("reward-" + id, cardFace(id), "fd-pick" + (pick === id ? " chosen" : ""))).join("") +
+        "</div>" +
+        onward(pick == null) +
+        "</div>"
+      );
     return (
       '<div class="fd-result">' +
       painting(c.art, c.title) +
@@ -915,39 +945,23 @@ const fieldMode = (() => {
       "</h2><p>" +
       text +
       "</p>" +
-      (gift ? '<h3>Легенда</h3><div class="fd-prize">' + cardFace(gift) + "</div>" : "") +
-      (unlock && !s.owned.includes(unlock)
-        ? '<p class="fd-tip">В коллекцию · ' + cards[unlock].name + " — " + cards[unlock].text + "</p>"
-        : "") +
       (first && won && [1, 5, 11].includes(b.n)
         ? '<p class="fd-tip">Открыт новый круг талантов. Выберите талант на экране главы.</p>'
-        : "") +
-      (offer.length
-        ? '<h3>Награда · выберите карту</h3><div class="fd-grid">' +
-          offer.map((id) => act("reward-" + id, cardFace(id), "fd-pick" + (pick === id ? " chosen" : ""))).join("") +
-          "</div>"
         : "") +
       (needChoice
         ? '<h3>Куда дальше?</h3><div class="fd-choice">' +
           c.choice.map((t, i) => act("choice-" + i, t, "nb-button" + (choice === i ? " chosen" : ""))).join("") +
           "</div>"
         : "") +
-      (won && ((offer.length && pick == null) || (needChoice && choice == null))
-        ? '<p class="fd-lead">Чтобы продолжить, выберите ' +
-          [offer.length && pick == null && "карту", needChoice && choice == null && "путь"].filter(Boolean).join(" и ") +
-          ".</p>"
-        : "") +
-      '<div class="fd-actions fd-go">' +
+      (won && needChoice && choice == null ? '<p class="fd-lead">Чтобы продолжить, выберите путь.</p>' : "") +
       (won
-        ? gold(
-            "claim",
-            last ? "Завершить хронику" : "Дальше " + ic("next"),
-            (offer.length && pick == null) || (needChoice && choice == null),
-          )
-        : gold("retry", "Ещё раз") +
+        ? onward(needChoice && choice == null)
+        : '<div class="fd-actions fd-go">' +
+          gold("retry", "Ещё раз") +
           act("leave", "К главам") +
-          act("level", "Сложность · " + levelNames[s.difficulty])) +
-      "</div></div></div>"
+          act("level", "Сложность · " + levelNames[s.difficulty]) +
+          "</div>") +
+      "</div></div>"
     );
   }
   function render() {
@@ -1022,6 +1036,7 @@ const fieldMode = (() => {
     if (!F.live(b)) {
       sel = { unit: null, card: null };
       pick = choice = null;
+      step = 0;
       save();
       setTimeout(render, 650);
     } else save();
@@ -1114,6 +1129,7 @@ const fieldMode = (() => {
     if (!F.start(s, n, extra)) return toast("Проверьте состав колоды и доступность главы.");
     view = "battle";
     pick = choice = null;
+    step = 0;
     reset();
     save();
     render();
@@ -1215,9 +1231,15 @@ const fieldMode = (() => {
         choice = i;
         return render();
       }
+      if (cmd === "next" && F.won(b)) {
+        step++;
+        render();
+        return window.scrollTo(0, 0);
+      }
       if (cmd === "claim" && F.claim(s, pick, choice)) {
         chapter = Math.min(s.cleared, story.chapters.length - 1);
         pick = choice = null;
+        step = 0;
         view = b.extra != null ? "extra" : "chapters";
         save();
         return render();

@@ -8,7 +8,7 @@ url = (Path(sys.argv[1]).resolve() if len(sys.argv)>1 else root/"index.html").as
 with sync_playwright() as pw:
     browser = pw.chromium.launch()
     page = browser.new_page(viewport={"width":411,"height":890}, is_mobile=True, has_touch=True)
-    page.add_init_script("localStorage.setItem('godfall-prologue','seen')")
+    page.add_init_script("for(const k of [``,`-expedition`,`-book`,`-field`])localStorage.setItem(`godfall-prologue`+k,`seen`)")
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     ev = page.evaluate

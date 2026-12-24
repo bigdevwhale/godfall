@@ -1400,10 +1400,10 @@ function handle(a, confirmed=false) {
   let [cmd, v] = a.split("-"),
     i = Number(v);
   if(cmd==="retrywrite"){dialog.close();lastCommit="";saveNative();return;}
-  if(cmd==="bookccg" && screen==="home")return nameBook.open();
-  if(cmd==="fieldccg" && screen==="home")return fieldMode.open();
+  if(cmd==="bookccg" && screen==="home"){nameBook.open();if(!library.book.battle)introduce("book");return;}
+  if(cmd==="fieldccg" && screen==="home"){fieldMode.open();if(!library.field.battle)introduce("field");return;}
   if(cmd==="fd" && screen==="field")return fieldMode.handle(v,Number(a.split("-")[2]));
-  if(cmd==="expedition" && screen==="home"){home();welcome();return;}
+  if(cmd==="expedition" && screen==="home"){home();introduce("expedition",welcome);return;}
   if(cmd==="modes" && screen==="home"){pickingMode=true;render();return;}
   if(cmd==="ccg" && screen==="book")return nameBook.handle(v,Number(a.split("-")[2]));
   if (cmd==="fieldzoom" && screen==="battle") {
@@ -1476,8 +1476,12 @@ function handle(a, confirmed=false) {
   if(cmd==="licence")return licences();
   if(cmd==="prologue"){
     if(v==="end")return prologue?.close();
-    if(v==="0" && dialog.open)dialog.close();
     return showPrologue(i);
+  }
+  if(cmd==="stories")return storyMenu();
+  if(cmd==="intro"){
+    dialog.close();
+    return showPrologue(0,v);
   }
   if(cmd==="close"){
     if(returnToCodex())return;

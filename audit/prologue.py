@@ -28,14 +28,31 @@ with sync_playwright() as pw:
         page.wait_for_timeout(300)
         assert ev("!document.querySelector('dialog.prologue').open && localStorage.getItem('godfall-prologue')==='seen'")
         assert ev("!dialog.open && root.querySelectorAll('.mode-card').length===3")
-        page.locator('[data-a="expedition"]').click()
-        assert ev("dialog.open && !!dialog.querySelector('.welcome-actions')"), "expedition tutorial"
+        # Every mode opens with its own page on the first visit only.
+        for key, story in [("bookccg", "book"), ("fieldccg", "field"), ("expedition", "expedition")]:
+            page.locator(f'[data-a="{key}"]').click()
+            page.wait_for_selector("dialog.prologue[open] .primary:visible")
+            assert ev("""(()=>{const d=document.querySelector('dialog.prologue');
+              return getComputedStyle(d.querySelector('.prologue-art')).backgroundImage.includes('url(') &&
+                d.querySelector('.row').getBoundingClientRect().bottom<=innerHeight &&
+                d.querySelector('.prologue-text').getBoundingClientRect().top>=0})()"""), (w, h, story)
+            page.screenshot(path=str(shots / f"prologue-{w}x{h}-{story}.png"))
+            page.locator("dialog.prologue .primary:visible").click()
+            page.wait_for_function("k=>localStorage.getItem('godfall-prologue-'+k)==='seen'", arg=story)
+            if story != "expedition":
+                ev("screen='home';pickingMode=true;render()")
+                page.locator(f'[data-a="{key}"]').click()
+                assert not ev("document.querySelector('dialog.prologue').open"), (story, "plays once")
+                ev("screen='home';pickingMode=true;render()")
+        page.wait_for_function("dialog.open && !!dialog.querySelector('.welcome-actions')")
         page.reload()
         page.wait_for_timeout(1500)
         assert ev("!document.querySelector('dialog.prologue')?.open"), "the opening plays once"
         # Replay from the settings and skip.
         ev("dialog.open&&dialog.close();handle('settings')")
-        page.locator('[data-a="prologue-0"]:visible').click()
+        page.locator('[data-a="stories"]:visible').click()
+        assert ev("dialog.querySelectorAll('[data-a^=intro-]').length===4")
+        page.locator('[data-a="intro-world"]:visible').click()
         assert ev("document.querySelector('dialog.prologue').open && !dialog.open")
         page.locator('[data-a="prologue-end"]:visible').click()
         assert ev("!document.querySelector('dialog.prologue').open && !dialog.open")
